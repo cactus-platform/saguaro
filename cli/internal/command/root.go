@@ -145,7 +145,7 @@ options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 			root.AddCommand(c)
 		}
 	}
-	add("work", a.deployCmd(), a.statusCmd(), a.listCmd(), a.projectCmd(), a.environmentCmd(), a.invokeCmd(), a.bindCmd(), a.envCmd())
+	add("work", a.overviewCmd(), a.deployCmd(), a.statusCmd(), a.listCmd(), a.projectCmd(), a.environmentCmd(), a.invokeCmd(), a.bindCmd(), a.envCmd())
 	add("watch", a.logsCmd(), a.callsCmd(), a.statsCmd(), a.usageCmd(), a.traceCmd())
 	add("you", a.loginCmd(), a.logoutCmd(), a.profileCmd(), a.meCmd())
 	add("admin", a.tokenCmd(), a.userCmd(), a.groupCmd(), a.roleCmd(), a.limitCmd(), a.accessCmd(), a.settingsCmd())
