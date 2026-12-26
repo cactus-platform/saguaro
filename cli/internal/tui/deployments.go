@@ -125,6 +125,9 @@ func (a *app) rollback(env string, to *cactus.Deployment) tea.Cmd {
 			return f, err
 		}
 		if to != nil {
+			if f.env.Deployment != nil && to.Release == f.env.Deployment.Release {
+				return f, fmt.Errorf("%s serves %s already", env, ops.Name(*to))
+			}
 			f.to = *to
 			return f, nil
 		}
@@ -190,7 +193,7 @@ func (a *app) outcome(d cactus.DeploymentDetail, w int) string {
 	if d.Building() {
 		s += "\n\n" + a.st.warn.Render("building for "+short(a.now().Sub(d.StartedAt)))
 	}
-	if len(d.Diagnostics) > 0 {
+	if len(d.Diagnostics) > 0 && !(len(d.Diagnostics) == 1 && d.Diagnostics[0] == d.Reason) {
 		s += "\n\n" + a.st.title.Render("What was found in the code") + "\n" + paragraph(strings.Join(d.Diagnostics, "\n"), w)
 	}
 	if d.Output != "" {

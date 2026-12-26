@@ -185,6 +185,9 @@ func (p *graphsPage) view(w, h int) string {
 		var cells []string
 		for c := r * columns; c < min((r+1)*columns, len(panels)); c++ {
 			g := graph{w: cw - 2, h: ch - 1, from: from, to: to, lines: panels[c].lines, marks: marks, unit: panels[c].unit}
+			if c >= 4 {
+				g.none = "nothing was measured: the setting telemetry.usage_every says how often, and 0s never does"
+			}
 			cells = append(cells, lipgloss.NewStyle().MarginRight(1).Render(frame(p.st.strong.Render(panels[c].title)+"\n"+p.chart(g), cw-1, ch)))
 		}
 		out = append(out, lipgloss.JoinHorizontal(lipgloss.Top, cells...))
@@ -392,7 +395,7 @@ func (p *tracePage) view(w, h int) string {
 	}
 	rows := p.rows()
 	if len(rows) == 0 {
-		return top + p.st.dim.Render(wrap("This call has no trace. Traces are kept for calls that failed, were slow or cold, or asked for an X-ray.", w))
+		return top + p.st.dim.Render(wrap("This call has no trace. The setting telemetry.traces_sample says how many are kept, besides those of failed and slow calls. With 0%, the default, none is kept at all.", w))
 	}
 	return top + p.waterfall(rows, w, h-lipgloss.Height(top), p.at)
 }

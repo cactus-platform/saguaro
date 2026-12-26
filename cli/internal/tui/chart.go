@@ -33,6 +33,7 @@ type graph struct {
 	lines    []line
 	marks    []time.Time          // of deployments
 	unit     func(float64) string // nil draws no axes
+	none     string               // why there may be no data
 }
 
 func (a *app) chart(g graph) string {
@@ -43,7 +44,7 @@ func (a *app) chart(g graph) string {
 		}
 	}
 	if !any {
-		return "\n" + a.st.dim.Render("  no data in this time")
+		return "\n" + a.st.dim.Render(wrap(cmpOr(g.none, "no data in this time"), g.w))
 	}
 	if most == 0 {
 		most = 1

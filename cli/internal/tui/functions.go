@@ -223,7 +223,7 @@ func (a *app) invoke(name string) tea.Cmd {
 					}
 					var acts []action
 					if r.Xray {
-						acts = append(acts, action{key: "x", name: "X-ray", run: func() tea.Cmd { return a.openTrace(r.InvocationID) }})
+						acts = append(acts, action{key: "x", name: "X-ray", run: func() tea.Cmd { return tea.Batch(a.openTrace(r.InvocationID), a.tab(1)) }})
 					}
 					text := output.Clean(string(out.b))
 					if err != nil {

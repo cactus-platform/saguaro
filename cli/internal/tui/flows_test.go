@@ -137,10 +137,36 @@ func TestRollbackAndDeployment(t *testing.T) {
 	if !strings.HasSuffix(f.changes(), `/environments/prod/rollback {"deployment":"`+depID(40)+`"}`) {
 		t.Error(f.changes())
 	}
+	d.keys("4", "home")
+	for range 9 { // to what prod serves
+		if strings.Contains(d.shot(), "> #41 ") {
+			break
+		}
+		d.keys("down")
+	}
+	d.keys("b")
+	d.has("prod serves #41 (1111111) already")
 	d.keys("3", "b")
 	d.has("Roll back prod")
 	d.keys("esc")
 	d.has("nothing was changed")
+}
+
+func TestRetire(t *testing.T) {
+	t.Parallel()
+	f := newFake(t, "")
+	d := drive(t, f, 80, 24, onProject)
+	d.keys("3", "x", "enter")
+	d.write("dev").keys("enter")
+	d.has("this is not the name")
+	if f.changes() != "" {
+		t.Error(f.changes())
+	}
+	d.keys("backspace", "backspace", "backspace")
+	d.write("prod").keys("enter")
+	if c := f.changes(); !strings.HasPrefix(c, "DELETE ") || !strings.Contains(c, "prod") || strings.Contains(c, "secrets=true") {
+		t.Error(c)
+	}
 }
 
 func TestVariables(t *testing.T) {
