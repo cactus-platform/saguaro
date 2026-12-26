@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/cactus-platform/saguaro/compare/sdk%2Fgo%2Fv1.0.0...sdk%2Fgo%2Fv1.0.1) (2026-12-26)
+
+### Bug Fixes
+
+* **sdk:** leaves .env files out of uploads, and what .cactusignore names ([b28c253](https://github.com/cactus-platform/saguaro/commit/b28c253a40710dbe0a6a25e653677da11e59116d))
+
 ## 1.0.0 (2026-12-26)
 
 ### Features
