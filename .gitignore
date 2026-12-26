@@ -6,3 +6,5 @@ node_modules/
 /cli/cactus
 /cli/cactus.exe
 coverage.out
+go.work
+go.work.sum

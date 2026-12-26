@@ -52,7 +52,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Release the CLI
-        if: false # until it has the commands of Graft
         working-directory: cli
         run: ../node_modules/.bin/semantic-release
         env:

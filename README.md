@@ -15,11 +15,15 @@ To declare functions, see [cactuskit](https://github.com/qerdinger/cactuskit) in
 
 ## CLI
 
-Download it from the [releases](https://github.com/cactus-platform/saguaro/releases?q=cli), or build it with Go 1.25 or later:
+It is installed by [Graft](https://github.com/cactus-platform/graft), which keeps its versions side by side. Download
+Graft from its [releases](https://github.com/cactus-platform/graft/releases/latest), put the `cactus` in it on your
+`PATH`, and let it install the CLI:
 
 ```sh
-cd cli && go build -o cactus ./cmd/cactus
+cactus update
 ```
+
+If you have `cactus` 1.0.0, replace that file with the one of Graft: your profiles stay.
 
 ```sh
 cactus login --api https://api.example.com   # asks for your token
@@ -47,6 +51,17 @@ The token of a profile is only sent to the platform of that profile. Tokens are 
 `.cactus-project` holds the project id of a directory. An id belongs to one platform: give `--project` when you
 use another.
 
+### Versions
+
+```sh
+cactus version                               # of the CLI, the SDK, Graft and the platform
+cactus versions                              # the installed ones; --remote lists the released ones
+cactus update 1.0.0                          # another one; cactus use switches between installed ones
+cactus update --from-api --profile staging   # what a platform recommends, only for that platform
+```
+
+[Graft](https://github.com/cactus-platform/graft#using-it-with-cactus) describes them all.
+
 ### Scripts
 
 Commands that read take `--json`. Without a terminal, tables have no header and no colour. Results go to stdout
@@ -62,6 +77,9 @@ and remarks to stderr. The exit code is 0, 1 when a command fails, and 2 when it
 The CLI uses the SDK next to it, so both can change together. semantic-release publishes both from `main`. It reads
 [conventional commits](https://www.conventionalcommits.org) such as `feat(cli): …`: the scope `sdk` releases the SDK and
 the CLI, which contains it, the scope `cli` only the CLI, and the others
-nothing. Releases of the CLI are paused until it has the commands of its version manager.
+nothing.
+
+To build the CLI: `cd cli && go build ./cmd/cactus`. To change it together with Graft, write a `go.work` file with
+`use ./cli`, `use ./sdk/go` and `replace github.com/cactus-platform/graft => ../graft`; git ignores it.
 
 [MIT](LICENSE)

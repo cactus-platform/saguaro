@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
+	"github.com/cactus-platform/graft/cambium"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 	"github.com/cactus-platform/saguaro/sdk/go/profile"
@@ -62,38 +63,43 @@ func usageErr(format string, args ...any) error {
 // Run runs one command and returns the exit code: 1 when it fails, 2 when it is
 // not used as it should be.
 func (a *App) Run(ctx context.Context, args []string) int {
+	run := cambium.Chain(a.execute, cambium.Errors("cactus"))
+	return cambium.Code(run(ctx, &cambium.Invocation{Args: args, In: a.In, Out: a.Out, Err: a.Err}))
+}
+
+func (a *App) execute(ctx context.Context, inv *cambium.Invocation) error {
 	root := a.root()
-	root.SetArgs(append([]string{}, args...)) // never nil: that means os.Args
+	root.SetArgs(append([]string{}, inv.Args...)) // never nil: that means os.Args
 	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil {
-		return 0
+		return nil
 	}
-	fmt.Fprintf(a.Err, "%s: %v\n", cmd.CommandPath(), err)
-	if errors.Is(err, errUsage) {
-		fmt.Fprintf(a.Err, "see: %s --help\n", cmd.CommandPath())
-		return 2
-	}
+	e := &cambium.Error{Command: cmd.CommandPath(), Code: 1, Err: err}
 	var api *cactus.APIError
-	if errors.As(err, &api) {
-		a.hint(api)
+	switch {
+	case errors.Is(err, errUsage):
+		e.Code, e.Hint = 2, "see: "+cmd.CommandPath()+" --help"
+	case errors.As(err, &api):
+		e.Hint = a.hint(api)
 	}
-	return 1
+	return e
 }
 
 // hint says what may help against an error of the API.
-func (a *App) hint(e *cactus.APIError) {
+func (a *App) hint(e *cactus.APIError) string {
 	where := a.used.API
 	if a.used.Profile != "" {
 		where += " (profile " + a.used.Profile + ")"
 	}
 	switch {
 	case e.Status == 401 && a.used.Withheld:
-		fmt.Fprintf(a.Err, "the token of the profile was not sent, since it is not for %s: use --token, or cactus login --api %[1]s\n", a.used.API)
+		return fmt.Sprintf("the token of the profile was not sent, since it is not for %s: use --token, or cactus login --api %[1]s", a.used.API)
 	case e.Status == 401:
-		fmt.Fprintf(a.Err, "no valid token for %s: try cactus login\n", where)
+		return fmt.Sprintf("no valid token for %s: try cactus login", where)
 	case e.Status == 404 && a.remembered:
-		fmt.Fprintf(a.Err, "the project in %s may be of another platform than %s: choose with --profile or --project\n", projectFile, where)
+		return fmt.Sprintf("the project in %s may be of another platform than %s: choose with --profile or --project", projectFile, where)
 	}
+	return ""
 }
 
 func (a *App) root() *cobra.Command {
@@ -127,6 +133,7 @@ options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 		&cobra.Group{ID: "work", Title: "Projects:"},
 		&cobra.Group{ID: "watch", Title: "Watching:"},
 		&cobra.Group{ID: "you", Title: "You and your platforms:"},
+		&cobra.Group{ID: "versions", Title: "Versions of cactus:"},
 		&cobra.Group{ID: "admin", Title: "Administration:"},
 	)
 	add := func(group string, cmds ...*cobra.Command) {
@@ -139,7 +146,8 @@ options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 	add("watch", a.logsCmd(), a.callsCmd(), a.statsCmd(), a.usageCmd(), a.traceCmd())
 	add("you", a.loginCmd(), a.logoutCmd(), a.profileCmd(), a.meCmd())
 	add("admin", a.tokenCmd(), a.userCmd(), a.groupCmd(), a.roleCmd(), a.limitCmd(), a.accessCmd(), a.settingsCmd())
-	root.AddCommand(a.versionCmd())
+	add("versions", a.versionCmd())
+	add("versions", a.graftCmds()...)
 	return parent(root)
 }
 
