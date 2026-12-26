@@ -282,3 +282,25 @@ func TestAnswersThatAreNotTheAPI(t *testing.T) {
 		t.Fatalf("a web page must not look like a success: %v", err)
 	}
 }
+
+func TestEnvironmentAndBinding(t *testing.T) {
+	var asked string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.EscapedPath()
+		if strings.Contains(asked, "bindings") {
+			fmt.Fprint(w, wrap(Remote{"github", "acme", "shop"}))
+			return
+		}
+		fmt.Fprint(w, wrap(map[string]any{"name": "preview/a/b/1", "kind": "preview", "functions": []any{map[string]any{"name": "f"}}}))
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL}
+	e, err := c.Environment(context.Background(), "p-1", "preview/a/b/1")
+	if err != nil || e.Kind != "preview" || len(e.Functions) != 1 || asked != "/api/v1/repositories/p-1/environments/preview%2Fa%2Fb%2F1" {
+		t.Fatalf("%+v %v %s", e, err, asked)
+	}
+	b, err := c.Binding(context.Background(), "p-1")
+	if err != nil || b.String() != "github:acme/shop" || asked != "/api/v1/bindings/p-1" {
+		t.Fatalf("%+v %v %s", b, err, asked)
+	}
+}

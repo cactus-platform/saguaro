@@ -124,6 +124,21 @@ func (c *Client) Bind(ctx context.Context, id, provider, owner, name string) err
 	return c.Do(ctx, http.MethodPut, "/bindings/"+url.PathEscape(id), map[string]string{"provider": provider, "owner": owner, "name": name}, nil)
 }
 
+// Remote is the repository at a Git provider that a project is bound to.
+type Remote struct {
+	Provider string `json:"provider"`
+	Owner    string `json:"owner"`
+	Name     string `json:"name"`
+}
+
+func (r Remote) String() string { return r.Provider + ":" + r.Owner + "/" + r.Name }
+
+// Binding returns what a project is bound to. Without a binding, the error is an
+// APIError of status 404.
+func (c *Client) Binding(ctx context.Context, id string) (Remote, error) {
+	return ask[Remote](ctx, c, http.MethodGet, "/bindings/"+url.PathEscape(id), nil)
+}
+
 // Environment is an environment, tag or preview and the functions it serves.
 type Environment struct {
 	Name      string     `json:"name"`
@@ -142,4 +157,9 @@ type Function struct {
 // Environments lists what a project serves.
 func (c *Client) Environments(ctx context.Context, id string) ([]Environment, error) {
 	return ask[[]Environment](ctx, c, http.MethodGet, projectPath(id)+"/environments", nil)
+}
+
+// Environment returns one environment, tag or preview of a project.
+func (c *Client) Environment(ctx context.Context, id, name string) (Environment, error) {
+	return ask[Environment](ctx, c, http.MethodGet, projectPath(id)+"/environments/"+url.PathEscape(name), nil)
 }
