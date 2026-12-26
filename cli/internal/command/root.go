@@ -13,12 +13,10 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/cactus-platform/saguaro/cli/internal/config"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
+	"github.com/cactus-platform/saguaro/sdk/go/profile"
 )
-
-const defaultAPI = "http://localhost:8080"
 
 // App is the command line and what it needs from the outside.
 type App struct {
@@ -32,8 +30,8 @@ type App struct {
 	api, token, profile string // the global options
 	json                bool
 
-	used       connection // by the command
-	remembered bool       // the project comes from the directory
+	used       profile.Connection // by the command
+	remembered bool               // the project comes from the directory
 }
 
 // New returns the command line of this process.
@@ -84,13 +82,13 @@ func (a *App) Run(ctx context.Context, args []string) int {
 
 // hint says what may help against an error of the API.
 func (a *App) hint(e *cactus.APIError) {
-	where := a.used.api
-	if a.used.profile != "" {
-		where += " (profile " + a.used.profile + ")"
+	where := a.used.API
+	if a.used.Profile != "" {
+		where += " (profile " + a.used.Profile + ")"
 	}
 	switch {
-	case e.Status == 401 && a.used.withheld:
-		fmt.Fprintf(a.Err, "the token of the profile was not sent, since it is not for %s: use --token, or cactus login --api %[1]s\n", a.used.api)
+	case e.Status == 401 && a.used.Withheld:
+		fmt.Fprintf(a.Err, "the token of the profile was not sent, since it is not for %s: use --token, or cactus login --api %[1]s\n", a.used.API)
 	case e.Status == 401:
 		fmt.Fprintf(a.Err, "no valid token for %s: try cactus login\n", where)
 	case e.Status == 404 && a.remembered:
@@ -202,12 +200,6 @@ func (a *App) show(v any, text func(output.Printer) error) error {
 	return text(a.printer())
 }
 
-// connection is the platform a command talks to.
-type connection struct {
-	api, token, profile string
-	withheld            bool // the profile has a token, for another platform
-}
-
 func first(vs ...string) string {
 	for _, v := range vs {
 		if v != "" {
@@ -217,51 +209,25 @@ func first(vs ...string) string {
 	return ""
 }
 
-// connect chooses the platform and the token: the options, then the environment,
-// then the profile. The token of a profile is only ever sent to its platform.
-func (a *App) connect() (connection, error) {
+func (a *App) client() (*cactus.Client, error) {
 	cfg, _, err := a.config()
 	if err != nil {
-		return connection{}, err
+		return nil, err
 	}
-	chosen := first(a.profile, a.Getenv("CACTUS_PROFILE"))
-	name := first(chosen, cfg.Current)
-	p, ok := cfg.Profiles[name]
-	if chosen != "" && !ok {
-		return connection{}, fmt.Errorf("no profile %q: see cactus profile list", chosen)
-	}
-	envAPI, envToken := a.Getenv("CACTUS_API"), a.Getenv("CACTUS_TOKEN")
-	if a.profile != "" { // an option too, so it comes before the environment
-		envAPI = ""
-		if p.Token != "" {
-			envToken = ""
-		}
-	}
-	c := connection{api: first(a.api, envAPI, p.API, defaultAPI), token: first(a.token, envToken)}
-	if ok && config.SameAPI(c.api, p.API) {
-		c.profile = name
-		c.token = first(c.token, p.Token)
-	} else {
-		c.withheld = c.token == "" && p.Token != ""
-	}
-	return c, config.CheckAPI(c.api)
-}
-
-func (a *App) client() (*cactus.Client, error) {
-	c, err := a.connect()
+	c, err := cfg.Connect(profile.Options{API: a.api, Token: a.token, Profile: a.profile}, a.Getenv)
 	if err != nil {
 		return nil, err
 	}
 	a.used = c
-	return &cactus.Client{BaseURL: c.api, Token: c.token}, nil
+	return &cactus.Client{BaseURL: c.API, Token: c.Token}, nil
 }
 
-func (a *App) config() (*config.Config, string, error) {
-	path, err := config.Path(a.Getenv)
+func (a *App) config() (*profile.Config, string, error) {
+	path, err := profile.Path(a.Getenv)
 	if err != nil {
 		return nil, "", err
 	}
-	cfg, err := config.Load(path)
+	cfg, err := profile.Load(path)
 	return cfg, path, err
 }
 

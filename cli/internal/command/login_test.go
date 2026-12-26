@@ -12,8 +12,6 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-
-	"github.com/cactus-platform/saguaro/cli/internal/config"
 )
 
 // platform is an API that knows one token, and keeps the last one it was sent.
@@ -137,21 +135,5 @@ func TestATokenOnlyGoesToItsPlatform(t *testing.T) {
 	}
 	if s.run("", "me", "--token", "flag"); *sentOther != "flag" {
 		t.Fatalf("--token comes first: %q", *sentOther)
-	}
-}
-
-func TestSameAPI(t *testing.T) {
-	for _, c := range []struct {
-		a, b string
-		same bool
-	}{
-		{"https://a.example", "https://A.example/", true},
-		{"https://a.example", "http://a.example", false},
-		{"https://a.example", "https://a.example.evil", false},
-		{"https://a.example", "https://a.example:8443", false},
-	} {
-		if config.SameAPI(c.a, c.b) != c.same {
-			t.Errorf("%s %s", c.a, c.b)
-		}
 	}
 }

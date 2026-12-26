@@ -1,8 +1,10 @@
-// Package config keeps the profiles of the CLI: the platforms it knows, and the
-// token for each.
-package config
+// Package profile keeps the platforms that the user logged in to, with the token
+// for each, and chooses the one to use. The tools of Cactus share its file, so
+// that they agree on the platform in use.
+package profile
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +25,48 @@ type Profile struct {
 type Config struct {
 	Current  string             `json:"current,omitempty"`
 	Profiles map[string]Profile `json:"profiles"`
+}
+
+// DefaultAPI is the platform when nothing chooses one.
+const DefaultAPI = "http://localhost:8080"
+
+// Options are what the user gave for one command. They come before the
+// environment, which comes before the profile.
+type Options struct {
+	API, Token, Profile string
+}
+
+// Connection is the platform to talk to.
+type Connection struct {
+	API, Token string
+	Profile    string // the name of its profile, empty if it is not from one
+	Withheld   bool   // the profile has a token, but for another platform
+}
+
+// Connect chooses the platform and the token, reading $CACTUS_API, $CACTUS_TOKEN
+// and $CACTUS_PROFILE. The token of a profile is only ever given for its platform.
+func (c *Config) Connect(o Options, getenv func(string) string) (Connection, error) {
+	chosen := cmp.Or(o.Profile, getenv("CACTUS_PROFILE"))
+	name := cmp.Or(chosen, c.Current)
+	p, ok := c.Profiles[name]
+	if chosen != "" && !ok {
+		return Connection{}, fmt.Errorf("no profile %q: see cactus profile list", chosen)
+	}
+	envAPI, envToken := getenv("CACTUS_API"), getenv("CACTUS_TOKEN")
+	if o.Profile != "" { // an option too, so it comes before the environment
+		envAPI = ""
+		if p.Token != "" {
+			envToken = ""
+		}
+	}
+	conn := Connection{API: cmp.Or(o.API, envAPI, p.API, DefaultAPI), Token: cmp.Or(o.Token, envToken)}
+	if ok && SameAPI(conn.API, p.API) {
+		conn.Profile = name
+		conn.Token = cmp.Or(conn.Token, p.Token)
+	} else {
+		conn.Withheld = conn.Token == "" && p.Token != ""
+	}
+	return conn, CheckAPI(conn.API)
 }
 
 // Path is where the file is.

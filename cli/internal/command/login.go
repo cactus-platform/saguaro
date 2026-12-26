@@ -12,9 +12,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/cactus-platform/saguaro/cli/internal/config"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
+	"github.com/cactus-platform/saguaro/sdk/go/profile"
 )
 
 func (a *App) loginCmd() *cobra.Command {
@@ -38,8 +38,8 @@ as plain text in ~/.config/cactus/config.json, which only you can read.`,
 		if api == "" && name == "" {
 			api = cfg.Profiles[cfg.Current].API
 		}
-		api = strings.TrimRight(first(api, defaultAPI), "/")
-		if err := config.CheckAPI(api); err != nil {
+		api = strings.TrimRight(first(api, profile.DefaultAPI), "/")
+		if err := profile.CheckAPI(api); err != nil {
 			return usageErr("%v", err)
 		}
 		if name == "" {
@@ -49,12 +49,12 @@ as plain text in ~/.config/cactus/config.json, which only you can read.`,
 		if err != nil {
 			return err
 		}
-		a.used = connection{api: api}
+		a.used = profile.Connection{API: api}
 		me, err := (&cactus.Client{BaseURL: api, Token: token}).Me(c.Context())
 		if err != nil {
 			return fmt.Errorf("not logged in: %w", err)
 		}
-		cfg.Profiles[name] = config.Profile{API: api, Token: token}
+		cfg.Profiles[name] = profile.Profile{API: api, Token: token}
 		cfg.Current = name
 		if err := cfg.Save(path); err != nil {
 			return err
@@ -71,9 +71,9 @@ as plain text in ~/.config/cactus/config.json, which only you can read.`,
 }
 
 // profileFor names the profile of a platform: the one it has, else its host.
-func profileFor(cfg *config.Config, api string) string {
+func profileFor(cfg *profile.Config, api string) string {
 	for _, name := range slices.Sorted(maps.Keys(cfg.Profiles)) {
-		if config.SameAPI(cfg.Profiles[name].API, api) {
+		if profile.SameAPI(cfg.Profiles[name].API, api) {
 			return name
 		}
 	}
@@ -113,7 +113,7 @@ func (a *App) logoutCmd() *cobra.Command {
 		Use: "logout", Short: "Forget your token for a platform", Args: args(0, 0),
 		Long: "Forget your token for the current platform, or the one of --profile. The token itself stays valid: end it with cactus me revoke.",
 		RunE: func(*cobra.Command, []string) error {
-			return a.change(first(a.profile, a.Getenv("CACTUS_PROFILE")), func(cfg *config.Config, name string) string {
+			return a.change(first(a.profile, a.Getenv("CACTUS_PROFILE")), func(cfg *profile.Config, name string) string {
 				p := cfg.Profiles[name]
 				p.Token = ""
 				cfg.Profiles[name] = p
@@ -124,7 +124,7 @@ func (a *App) logoutCmd() *cobra.Command {
 }
 
 // change edits the profile name, or the current one when it is empty.
-func (a *App) change(name string, edit func(cfg *config.Config, name string) string) error {
+func (a *App) change(name string, edit func(cfg *profile.Config, name string) string) error {
 	cfg, path, err := a.config()
 	if err != nil {
 		return err
@@ -145,7 +145,7 @@ func (a *App) change(name string, edit func(cfg *config.Config, name string) str
 }
 
 func (a *App) profileCmd() *cobra.Command {
-	type profile struct {
+	type row struct {
 		Name     string `json:"name"`
 		API      string `json:"api"`
 		Current  bool   `json:"current"`
@@ -158,10 +158,10 @@ func (a *App) profileCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var all []profile
+			var all []row
 			for _, name := range slices.Sorted(maps.Keys(cfg.Profiles)) {
 				p := cfg.Profiles[name]
-				all = append(all, profile{name, p.API, name == cfg.Current, p.Token != ""})
+				all = append(all, row{name, p.API, name == cfg.Current, p.Token != ""})
 			}
 			return a.show(all, func(out output.Printer) error {
 				var rows [][]any
@@ -182,7 +182,7 @@ func (a *App) profileCmd() *cobra.Command {
 	use := &cobra.Command{
 		Use: "use <name>", Short: "Use this platform from now on", Args: args(1, 1),
 		RunE: func(_ *cobra.Command, pos []string) error {
-			return a.change(pos[0], func(cfg *config.Config, name string) string {
+			return a.change(pos[0], func(cfg *profile.Config, name string) string {
 				cfg.Current = name
 				return "using " + name + " at " + cfg.Profiles[name].API
 			})
@@ -191,7 +191,7 @@ func (a *App) profileCmd() *cobra.Command {
 	del := &cobra.Command{
 		Use: "delete <name>", Short: "Forget a platform and your token for it", Args: args(1, 1),
 		RunE: func(_ *cobra.Command, pos []string) error {
-			return a.change(pos[0], func(cfg *config.Config, name string) string {
+			return a.change(pos[0], func(cfg *profile.Config, name string) string {
 				delete(cfg.Profiles, name)
 				if cfg.Current == name {
 					cfg.Current = ""
