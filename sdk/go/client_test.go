@@ -51,6 +51,49 @@ func TestZipDirIsDeterministicAndSkipsNoise(t *testing.T) {
 	}
 }
 
+func TestFilesLeavesSecretsOut(t *testing.T) {
+	for _, c := range []struct{ name, ignore, files, sent string }{
+		{"by default", "", ".env .env.local a/.env .ENV2 .env.example .env.sample .env.template env.py", ".ENV2 .env.example .env.sample .env.template env.py"},
+		{"sent when asked", "!.env\n", ".env .env.local", ".cactusignore .env"},
+		{"names at any depth", "# notes\n*.log\n", "a.log b/c.log b/log", ".cactusignore b/log"},
+		{"from the root only", "/data\n", "data/x b/data/x", ".cactusignore b/data/x"},
+		{"directories only", "tmp/\n", "tmp/x b/tmp", ".cactusignore b/tmp"},
+		{"the last rule wins", "*.txt\n!keep.txt\n", "a.txt keep.txt", ".cactusignore keep.txt"},
+		{"a directory stays out", "b/\n!b/x\n", "b/x c", ".cactusignore c"},
+		{"inside a directory", "b/*\n!b/x\n", "b/x b/y", ".cactusignore b/x"},
+		{"two stars", "a/**/z\n**/q\nend/**\n", "a/z a/b/c/z a/y q b/q end/x/y", ".cactusignore a/y"},
+		{"classes", "[ab].c\n[!x].d\nq?.e\n", "a.c c.c x.d y.d q1.e q.e", ".cactusignore c.c q.e x.d"},
+		{"escapes and CRLF", "\\!a\r\n\\#b\r\nc+(d\r\n", "!a #b c+(d d", ".cactusignore d"},
+		{"no way back for .git", "!.git\n!node_modules/\n", ".git/config node_modules/x a", ".cactusignore a"},
+	} {
+		dir := t.TempDir()
+		names := strings.Fields(c.files)
+		if c.ignore != "" {
+			os.WriteFile(filepath.Join(dir, IgnoreFile), []byte(c.ignore), 0o644)
+		}
+		for _, n := range names {
+			p := filepath.Join(dir, filepath.FromSlash(n))
+			os.MkdirAll(filepath.Dir(p), 0o755)
+			if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		send, left, err := Files(dir)
+		var got []string
+		for _, f := range send {
+			got = append(got, f.Name)
+		}
+		if err != nil || strings.Join(got, " ") != c.sent || len(left) == 0 {
+			t.Errorf("%s: sent %v, left %v, %v", c.name, got, left, err)
+		}
+		b, _ := ZipDir(dir)
+		zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+		if err != nil || len(zr.File) != len(send) {
+			t.Errorf("%s: the archive differs from the list: %v", c.name, err)
+		}
+	}
+}
+
 func wrap(data any) string {
 	b, _ := json.Marshal(map[string]any{"data": data})
 	return string(b)
