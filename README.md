@@ -15,15 +15,17 @@ To declare functions, see [cactuskit](https://github.com/qerdinger/cactuskit) in
 
 ## CLI
 
-It is installed by [Graft](https://github.com/cactus-platform/graft), which keeps its versions side by side. Download
-Graft from its [releases](https://github.com/cactus-platform/graft/releases/latest), put the `cactus` in it on your
-`PATH`, and let it install the CLI:
+It is installed by [Graft](https://github.com/cactus-platform/graft), which keeps its versions side by side. On
+macOS and Linux:
 
 ```sh
-cactus update
+curl -fsSL https://raw.githubusercontent.com/cactus-platform/graft/main/install.sh | sh
 ```
 
-If you have `cactus` 1.0.0, replace that file with the one of Graft: your profiles stay.
+On Windows, download Graft from its [releases](https://github.com/cactus-platform/graft/releases/latest), put
+`cactus.exe` on your `PATH` and run `cactus update`.
+
+If you have `cactus` 1.0.0, remove that file, since Graft takes its place: your profiles stay.
 
 ```sh
 cactus login --api https://api.example.com   # asks for your token
