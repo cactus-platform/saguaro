@@ -1,0 +1,21 @@
+  ENTRYPOINT     GET /orders/{id}
+                 POST /orders
+     |
+  ACCESS         visibility: project, web/*                      else 404
+     |
+  CACHE          GET replies for 5m
+                 one for each Accept
+     |
+  INSTANCE       warm 2, 256Mi, timeout 10s            else 429, 502, 504
+                 network isolated, 5 calls at a time
++----|-- in the instance --------------------------------------------------+
+| AUTH           check_token                                     else 401  |
+|    |                                                                     |
+| MIDDLEWARES    1  log_request, wraps the handler                         |
+|                2  +- load_user, at the same time:                        |
+|                   +- load_cart                                           |
+|    |                                                                     |
+| HANDLER        orders(id: string, expand?: bool)               else 500  |
+|                called: stock, users                                      |
++----|---------------------------------------------------------------------+
+  RESPONSE       Order, 200 by default

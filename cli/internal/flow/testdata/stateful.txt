@@ -1,0 +1,17 @@
+  ENTRYPOINT     WEBSOCKET /game
+     |
+  ACCESS         visibility: public
+                 anyone may call this
+     |
+  INSTANCE       warm 0, timeout of the platform            else 502, 504
+                 network isolated
++----|-- in the instance --------------------------------------------------+
+| AUTH           none                                                      |
+|    |                                                                     |
+| MESSAGE        all messages go to one long call                          |
+|    |                                                                     |
+| HANDLER        game()                                          else 500  |
++----|---------------------------------------------------------------------+
+  RESPONSE       messages to the client
+     |
+  SESSION        in the memory of the instance

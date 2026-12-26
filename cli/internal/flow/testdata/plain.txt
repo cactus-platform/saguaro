@@ -1,0 +1,17 @@
+  ENTRYPOINT     GET /hello
+     |
+  ACCESS         visibility: public
+                 anyone may call this
+     |
+  CACHE          off
+     |
+  INSTANCE       warm 0, timeout of the platform            else 502, 504
+                 network isolated
++----|-- in the instance --------------------------------------------------+
+| AUTH           none                                                      |
+|    |                                                                     |
+| MIDDLEWARES    none                                                      |
+|    |                                                                     |
+| HANDLER        hello()                                         else 500  |
++----|---------------------------------------------------------------------+
+  RESPONSE       JSON, 200 by default
