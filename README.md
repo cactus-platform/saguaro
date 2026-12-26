@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/cactus-platform/graft/main/install.
 On Windows, download Graft from its [releases](https://github.com/cactus-platform/graft/releases/latest), put
 `cactus.exe` on your `PATH` and run `cactus update`.
 
-If you have `cactus` 1.0.0, remove that file, since Graft takes its place: your profiles stay.
+If you have `cactus` 1.0.0 in another folder, such as `/usr/local/bin`, remove it there. Your profiles stay.
 
 ```sh
 cactus login --api https://api.example.com   # asks for your token
@@ -34,6 +34,10 @@ cactus invoke prod 'hello?name=ada'
 cactus logs -f
 cactus calls --outcome error --since 1h      # then: cactus trace <invocation>
 ```
+
+`cactus deploy` leaves out `.env` files, since they usually hold secrets: use `cactus env set`. A `.cactusignore`
+file, written like `.gitignore`, names what else to leave out, and its line `!.env` sends that file anyway.
+`cactus deploy --dry-run` lists what would be sent.
 
 `cactus --help` lists every command, and `cactus completion --help` tells how to complete them with Tab.
 

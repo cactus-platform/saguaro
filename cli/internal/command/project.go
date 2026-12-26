@@ -49,27 +49,24 @@ func (a *App) project(option string) (string, error) {
 
 func (a *App) deployCmd() *cobra.Command {
 	var name, id string
-	var follow bool
+	var follow, dry bool
 	c := &cobra.Command{
 		Use: "deploy [dir]", Short: "Upload a directory and follow its build", Args: args(0, 1),
-		Example: "  cactus deploy\n  cactus deploy ./shop --name shop",
+		Long: `Upload a directory and follow its build.
+
+Files such as .env are left out, since they usually hold secrets: set them with
+"cactus env set" instead. Name other files to leave out in .cactusignore, which is
+written like .gitignore; the line !.env sends that file anyway.`,
+		Example: "  cactus deploy\n  cactus deploy ./shop --name shop\n  cactus deploy --dry-run",
 	}
 	c.Flags().StringVar(&name, "name", "", "name of a new project (default: the directory name)")
 	c.Flags().BoolVar(&follow, "wait", true, "wait for the build to finish")
+	c.Flags().BoolVar(&dry, "dry-run", false, "only list the files that would be sent, and those left out")
 	projectFlag(c, &id)
-	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
-		dir := "."
-		if len(pos) == 1 {
-			dir = pos[0]
-		}
-		abs, err := filepath.Abs(dir)
+	upload := a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
+		dir, abs, err := directory(pos)
 		if err != nil {
 			return err
-		}
-		if info, err := os.Stat(abs); err != nil {
-			return err
-		} else if !info.IsDir() {
-			return fmt.Errorf("%s is not a directory", dir)
 		}
 		if id == "" {
 			id = readProject(abs)
@@ -78,10 +75,18 @@ func (a *App) deployCmd() *cobra.Command {
 		if id == "" && name == "" {
 			name = filepath.Base(abs)
 		}
-		archive, err := cactus.ZipDir(abs)
+		files, left, err := cactus.Files(abs)
+		if err != nil {
+			return fmt.Errorf("reading %s: %w", dir, err)
+		}
+		archive, err := cactus.ZipFiles(abs, files)
 		if err != nil {
 			return fmt.Errorf("packing %s: %w", dir, err)
 		}
+		if err := checkSize(len(archive)); err != nil {
+			return err
+		}
+		a.tellSecrets(left)
 		fmt.Fprintf(a.Out, "uploading %s (%d bytes)\n", dir, len(archive))
 		p, err := cl.Upload(ctx, name, id, bytes.NewReader(archive))
 		if err != nil {
@@ -98,7 +103,77 @@ func (a *App) deployCmd() *cobra.Command {
 			fmt.Fprintf(a.Out, "status: %s\n", a.printer().State(output.State(s)))
 		})
 	})
+	c.RunE = func(c *cobra.Command, pos []string) error {
+		if dry { // needs no platform
+			return a.dryRun(pos)
+		}
+		return upload(c, pos)
+	}
 	return c
+}
+
+// directory returns the directory to deploy, as given and as an absolute path.
+func directory(pos []string) (dir, abs string, err error) {
+	dir = "."
+	if len(pos) == 1 {
+		dir = pos[0]
+	}
+	if abs, err = filepath.Abs(dir); err != nil {
+		return "", "", err
+	}
+	if info, err := os.Stat(abs); err != nil {
+		return "", "", err
+	} else if !info.IsDir() {
+		return "", "", fmt.Errorf("%s is not a directory", dir)
+	}
+	return dir, abs, nil
+}
+
+func checkSize(n int) error {
+	if n > cactus.MaxUpload {
+		return fmt.Errorf("the archive has %d bytes, and the most is %d: leave files out with %s; cactus deploy --dry-run lists them", n, cactus.MaxUpload, cactus.IgnoreFile)
+	}
+	return nil
+}
+
+// tellSecrets names the files left out by default because they may hold secrets.
+func (a *App) tellSecrets(left []cactus.Left) {
+	var names []string
+	for _, l := range left {
+		if l.Why == cactus.LeftSecret {
+			names = append(names, l.Name)
+		}
+	}
+	if len(names) > 0 {
+		fmt.Fprintf(a.Err, "left out, since they may hold secrets: %s (to send one anyway, add a line such as !.env to %s)\n", strings.Join(names, ", "), cactus.IgnoreFile)
+	}
+}
+
+func (a *App) dryRun(pos []string) error {
+	dir, abs, err := directory(pos)
+	if err != nil {
+		return err
+	}
+	files, left, err := cactus.Files(abs)
+	if err != nil {
+		return fmt.Errorf("reading %s: %w", dir, err)
+	}
+	archive, err := cactus.ZipFiles(abs, files)
+	if err != nil {
+		return fmt.Errorf("packing %s: %w", dir, err)
+	}
+	var rows [][]any
+	for _, f := range files {
+		rows = append(rows, []any{"send", f.Name, f.Size, ""})
+	}
+	for _, l := range left {
+		rows = append(rows, []any{"leave out", l.Name, "", string(l.Why)})
+	}
+	if err := a.printer().Table([]string{"", "FILE", "BYTES", "WHY"}, rows); err != nil {
+		return err
+	}
+	fmt.Fprintf(a.Err, "%d files, %d bytes packed; nothing was sent\n", len(files), len(archive))
+	return checkSize(len(archive))
 }
 
 func (a *App) statusCmd() *cobra.Command {
