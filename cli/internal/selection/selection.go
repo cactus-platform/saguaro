@@ -29,8 +29,15 @@ func (s Selection) String() string {
 	return s.Name
 }
 
+// Place is where the TUI was when the user left it.
+type Place struct {
+	Selection
+	Tab string `json:"tab"`
+}
+
 type file struct {
-	Platforms map[string]Selection `json:"platforms"` // by profile.Origin
+	Platforms map[string]Selection `json:"platforms"`      // by profile.Origin
+	Left      map[string]Place     `json:"left,omitempty"` // where the TUI was
 }
 
 func path(getenv func(string) string) (string, error) {
@@ -52,40 +59,57 @@ func load(path string) (file, error) {
 	if f.Platforms == nil {
 		f.Platforms = map[string]Selection{}
 	}
+	if f.Left == nil {
+		f.Left = map[string]Place{}
+	}
 	return f, nil
 }
 
 // Load returns what is selected for the platform at api. ok is false when
 // nothing is.
 func Load(getenv func(string) string, api string) (s Selection, ok bool, err error) {
+	return get(getenv, api, func(f file) map[string]Selection { return f.Platforms })
+}
+
+// Left returns where the TUI was on the platform at api.
+func Left(getenv func(string) string, api string) (p Place, ok bool, err error) {
+	return get(getenv, api, func(f file) map[string]Place { return f.Left })
+}
+
+func get[T any](getenv func(string) string, api string, from func(file) map[string]T) (v T, ok bool, err error) {
 	p, err := path(getenv)
 	if err != nil {
-		return s, false, err
+		return v, false, err
 	}
 	f, err := load(p)
 	if err != nil {
-		return s, false, err
+		return v, false, err
 	}
 	origin, err := profile.Origin(api)
 	if err != nil {
-		return s, false, err
+		return v, false, err
 	}
-	s, ok = f.Platforms[origin]
-	return s, ok, nil
+	v, ok = from(f)[origin]
+	return v, ok, nil
 }
 
 // Save selects s for the platform at api.
 func Save(getenv func(string) string, api string, s Selection) error {
-	return change(getenv, api, func(m map[string]Selection, origin string) { m[origin] = s })
+	return change(getenv, api, func(f file, origin string) { f.Platforms[origin] = s })
 }
 
 // Clear forgets what is selected for the platform at api.
 func Clear(getenv func(string) string, api string) error {
-	return change(getenv, api, func(m map[string]Selection, origin string) { delete(m, origin) })
+	return change(getenv, api, func(f file, origin string) { delete(f.Platforms, origin) })
+}
+
+// Leave remembers where the TUI was on the platform at api.
+func Leave(getenv func(string) string, api string, p Place) error {
+	return change(getenv, api, func(f file, origin string) { f.Left[origin] = p })
 }
 
 // change replaces the file in one step.
-func change(getenv func(string) string, api string, edit func(map[string]Selection, string)) error {
+func change(getenv func(string) string, api string, edit func(file, string)) error {
 	path, err := path(getenv)
 	if err != nil {
 		return err
@@ -98,7 +122,7 @@ func change(getenv func(string) string, api string, edit func(map[string]Selecti
 	if err != nil {
 		return err
 	}
-	edit(f.Platforms, origin)
+	edit(f, origin)
 	b, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return err
