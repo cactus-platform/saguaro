@@ -28,7 +28,7 @@ func (a *App) functionCmd() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		fs, err := cl.Functions(ctx, id, env)
+		fs, err := cl.Functions(ctx, id, env, false)
 		if err != nil {
 			return err
 		}

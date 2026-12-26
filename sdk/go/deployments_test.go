@@ -117,7 +117,7 @@ func TestFunctionAndMap(t *testing.T) {
 		switch strings.TrimPrefix(r.URL.String(), "/api/v1") {
 		case "/functions/p/a%2Fb/hello":
 			fmt.Fprint(w, wrap(map[string]any{"name": "hello", "middlewares": []string{}, "resources": map[string]any{"memory": "1Gi"}}))
-		case "/functions/?environment=dev&project=p":
+		case "/functions/?details=true&environment=dev&project=p":
 			fmt.Fprint(w, wrap([]any{map[string]any{"name": "hello"}}))
 		case "/telemetry/map?environment=dev&project=p&since=1h":
 			fmt.Fprint(w, wrap(map[string]any{"links": []any{map[string]any{"from": map[string]any{"hidden": true}, "to": map[string]any{"function": "hello"}, "calls": 3}}}))
@@ -130,7 +130,7 @@ func TestFunctionAndMap(t *testing.T) {
 	if f, err := c.Function(ctx, "p", "a/b", "hello"); err != nil || !f.Known() || f.Resources.Memory != "1Gi" {
 		t.Errorf("%+v %v", f, err)
 	}
-	if l, err := c.Functions(ctx, "p", "dev"); err != nil || len(l) != 1 || l[0].Known() {
+	if l, err := c.Functions(ctx, "p", "dev", true); err != nil || len(l) != 1 || l[0].Known() {
 		t.Errorf("%+v %v", l, err)
 	}
 	if m, err := c.Map(ctx, Past{Project: "p", Environment: "dev", Since: "1h", Function: "x"}); err != nil || !m.Links[0].From.Hidden || m.Links[0].Calls != 3 {

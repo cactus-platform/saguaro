@@ -68,13 +68,19 @@ func (f FunctionDetail) Known() bool { return f.Middlewares != nil }
 
 // Functions lists what you may see or call in an environment. An empty project
 // means all, and an empty environment prod.
-func (c *Client) Functions(ctx context.Context, project, environment string) ([]FunctionDetail, error) {
+//
+// With details it asks for the settings of each too, which older platforms do not
+// return in a list.
+func (c *Client) Functions(ctx context.Context, project, environment string, details bool) ([]FunctionDetail, error) {
 	q := url.Values{}
 	if project != "" {
 		q.Set("project", project)
 	}
 	if environment != "" {
 		q.Set("environment", environment)
+	}
+	if details {
+		q.Set("details", "true")
 	}
 	return ask[[]FunctionDetail](ctx, c, http.MethodGet, "/functions/?"+q.Encode(), nil)
 }

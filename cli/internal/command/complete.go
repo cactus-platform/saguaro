@@ -80,7 +80,7 @@ func (a *App) functionNames() completion {
 		if err != nil {
 			return nil, err
 		}
-		list, err := cl.Functions(ctx, id, c.Flag("env").Value.String())
+		list, err := cl.Functions(ctx, id, c.Flag("env").Value.String(), false)
 		names := make([]string, len(list))
 		for i, f := range list {
 			names[i] = f.Name
