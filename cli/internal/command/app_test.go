@@ -3,6 +3,7 @@ package command
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -123,6 +124,28 @@ func TestDeployRemembersTheProject(t *testing.T) {
 	}
 	if code, _, _ := f.run(t, "", "deploy", dir, "--wait=false"); code != 0 || f.statuses == 0 {
 		t.Fatal("--wait=false must not poll further")
+	}
+}
+
+func TestDeployLeavesSecretsOut(t *testing.T) {
+	f := newFixture(t)
+	dir := projectDir(t)
+	os.WriteFile(filepath.Join(dir, ".env"), []byte("KEY=hunter2\n"), 0o600)
+
+	code, out, errb := f.run(t, "", "deploy", dir, "--dry-run")
+	if code != 0 || len(f.uploads) != 0 || !strings.Contains(out, "app.py") || !strings.Contains(out, "leave out  .env") || !strings.Contains(errb, "2 files") || strings.Contains(out, "hunter2") {
+		t.Fatalf("%d %v\n%s\n%s", code, f.uploads, out, errb)
+	}
+	if code, _, errb = f.run(t, "", "deploy", dir); code != 0 || !strings.Contains(errb, "secrets: .env ") {
+		t.Fatalf("%d %s", code, errb)
+	}
+
+	big := make([]byte, 11<<20)
+	rand.Read(big) // does not compress
+	os.WriteFile(filepath.Join(dir, "big"), big, 0o644)
+	f.uploads = nil
+	if code, _, errb = f.run(t, "", "deploy", dir); code != 1 || len(f.uploads) != 0 || !strings.Contains(errb, ".cactusignore") {
+		t.Fatalf("%d %v %s", code, f.uploads, errb)
 	}
 }
 

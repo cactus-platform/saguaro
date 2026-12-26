@@ -17,6 +17,9 @@ var skipDirs = map[string]bool{".git": true, "node_modules": true, "__pycache__"
 // projectFile is where the CLI remembers the project of a directory.
 const projectFile = ".cactus-project"
 
+// MaxUpload is the size of the largest archive that the API accepts.
+const MaxUpload = 10 << 20
+
 // Why a file is not part of an upload.
 type Why string
 
