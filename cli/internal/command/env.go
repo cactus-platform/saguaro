@@ -16,11 +16,11 @@ import (
 func (a *App) envCmd() *cobra.Command {
 	var id, env string
 	cmd := parent(&cobra.Command{Use: "env", Short: "Manage the variables and secrets of an environment"})
-	cmd.PersistentFlags().StringVar(&id, "project", "", "project id (default: the one remembered in the directory)")
+	cmd.PersistentFlags().StringVar(&id, "project", "", "id or name of the project (default: the one of the directory, else of cactus project use)")
 	cmd.PersistentFlags().StringVar(&env, "env", "prod", "environment")
 	in := func(run func(ctx context.Context, cl *cactus.Client, id string, pos []string) error) func(*cobra.Command, []string) error {
 		return a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
-			id, err := a.project(id)
+			id, err := a.target(ctx, cl, id, cmd.PersistentFlags().Lookup("env"))
 			if err != nil {
 				return err
 			}
@@ -80,7 +80,15 @@ func (a *App) envCmd() *cobra.Command {
 	var purge bool
 	retire := &cobra.Command{
 		Use: "retire", Short: "Stop serving an environment", Args: args(0, 0),
-		RunE: in(func(ctx context.Context, cl *cactus.Client, id string, _ []string) error {
+		// It does not ask, so it never applies to the selected project.
+		RunE: a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
+			id, err := a.here(ctx, cl, id)
+			if err == errNoProject {
+				return usageErr("no project: pass --project, since env retire does not use the selected one")
+			}
+			if err != nil {
+				return err
+			}
 			n, err := cl.RetireEnv(ctx, id, env, purge)
 			if err != nil {
 				return err

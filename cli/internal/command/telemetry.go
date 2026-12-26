@@ -34,7 +34,7 @@ func (a *App) past(c *cobra.Command, most int, run func(ctx context.Context, cl 
 		if most > 0 && p.Limit < 1 {
 			return usageErr("--limit must be 1 or more")
 		}
-		if p.Project, err = a.project(p.Project); err != nil {
+		if p.Project, err = a.target(ctx, cl, p.Project, fs.Lookup("env")); err != nil {
 			return err
 		}
 		return run(ctx, cl, *p)

@@ -31,7 +31,7 @@ func (a *App) logsCmd() *cobra.Command {
 	fs.IntVarP(&p.Limit, "lines", "n", 50, "how many past lines to show first")
 	fs.BoolVar(&a.json, "json", false, "print one JSON object per line")
 	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) (err error) {
-		if p.Project, err = a.project(p.Project); err != nil {
+		if p.Project, err = a.target(ctx, cl, p.Project, fs.Lookup("env")); err != nil {
 			return err
 		}
 		show := func(l cactus.LogLine) {

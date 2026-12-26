@@ -32,19 +32,7 @@ func writeProject(dir, id string) error {
 }
 
 func projectFlag(c *cobra.Command, p *string) {
-	c.Flags().StringVar(p, "project", "", "project id (default: the one remembered in the directory)")
-}
-
-// project returns the project id: the option, else the remembered one.
-func (a *App) project(option string) (string, error) {
-	if option != "" {
-		return option, nil
-	}
-	if id := readProject("."); id != "" {
-		a.remembered = true
-		return id, nil
-	}
-	return "", usageErr("no project: deploy first, or pass --project")
+	c.Flags().StringVar(p, "project", "", "id or name of the project (default: the one of the directory, else of cactus project use)")
 }
 
 func (a *App) deployCmd() *cobra.Command {
@@ -62,13 +50,16 @@ written like .gitignore; the line !.env sends that file anyway.`,
 	c.Flags().StringVar(&name, "name", "", "name of a new project (default: the directory name)")
 	c.Flags().BoolVar(&follow, "wait", true, "wait for the build to finish")
 	c.Flags().BoolVar(&dry, "dry-run", false, "only list the files that would be sent, and those left out")
-	projectFlag(c, &id)
+	c.Flags().StringVar(&id, "project", "", "id or name of the project (default: the one of the directory, else a new one)")
 	upload := a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
 		dir, abs, err := directory(pos)
 		if err != nil {
 			return err
 		}
-		if id == "" {
+		if id, err = resolve(ctx, cl, id); err != nil {
+			return err
+		}
+		if id == "" { // never the selected project: a new directory must not overwrite it
 			id = readProject(abs)
 			a.remembered = id != ""
 		}
@@ -181,7 +172,7 @@ func (a *App) statusCmd() *cobra.Command {
 	c := &cobra.Command{Use: "status", Short: "Show the build status of the project", Args: args(0, 0)}
 	projectFlag(c, &id)
 	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
-		id, err := a.project(id)
+		id, err := a.target(ctx, cl, id, nil)
 		if err != nil {
 			return err
 		}
@@ -207,7 +198,7 @@ func (a *App) listCmd() *cobra.Command {
 	c := &cobra.Command{Use: "list", Short: "Show the environments of the project and their functions", Args: args(0, 0)}
 	projectFlag(c, &id)
 	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
-		id, err := a.project(id)
+		id, err := a.target(ctx, cl, id, nil)
 		if err != nil {
 			return err
 		}
@@ -298,7 +289,7 @@ func (a *App) projectCmd() *cobra.Command {
 		fmt.Fprintf(a.Out, "%s deleted\n", p.Name)
 		return nil
 	})
-	return parent(&cobra.Command{Use: "project", Short: "Manage projects"}, list, create, edit, del)
+	return parent(&cobra.Command{Use: "project", Short: "Manage projects"}, list, a.projectUseCmd(), create, edit, del)
 }
 
 // find returns the project with an id or a name. Both are unique, and a name
@@ -326,7 +317,7 @@ func (a *App) bindCmd() *cobra.Command {
 		if !ok || owner == "" || repo == "" {
 			return usageErr("usage: cactus bind <owner>/<repo>")
 		}
-		id, err := a.project(id)
+		id, err := a.target(ctx, cl, id, nil)
 		if err != nil {
 			return err
 		}

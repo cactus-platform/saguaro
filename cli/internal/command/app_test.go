@@ -34,6 +34,8 @@ func newFixture(t *testing.T) *fixture {
 			f.uploads = append(f.uploads, r.FormValue("platform.cactus.repository.name")+"|"+r.FormValue("platform.cactus.repository.id"))
 			w.WriteHeader(201)
 			env(map[string]any{"status": "pending", "repository": map[string]any{"id": "p-1", "name": "shop"}})
+		case r.Method == "GET" && r.URL.Path == "/api/v1/repositories/":
+			env([]map[string]any{{"id": "p-1", "name": "shop", "status": "ready"}})
 		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/v1/repositories/"):
 			f.statuses++
 			env(map[string]any{"id": "p-1", "name": "shop", "status": "ready"})

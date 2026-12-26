@@ -32,7 +32,7 @@ func (a *App) tokenCmd() *cobra.Command {
 	var scopes string
 	create.Flags().StringVar(&in.Name, "name", "", "what the token is for (required)")
 	create.Flags().StringVar(&scopes, "scopes", "deploy", "comma separated: admin, deploy, logs, invoke")
-	create.Flags().StringVar(&in.Project, "project", "", "restrict the token to one project id")
+	create.Flags().StringVar(&in.Project, "project", "", "restrict the token to one project, by id or name")
 	create.Flags().StringVar(&in.ExpiresIn, "expires-in", "", "lifetime, e.g. 720h (default: never)")
 	create.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
 		if in.Name == "" {
@@ -42,6 +42,10 @@ func (a *App) tokenCmd() *cobra.Command {
 			if s = strings.TrimSpace(s); s != "" {
 				in.Scopes = append(in.Scopes, s)
 			}
+		}
+		var err error
+		if in.Project, err = resolve(ctx, cl, in.Project); err != nil {
+			return err
 		}
 		t, err := cl.CreateToken(ctx, in)
 		if err != nil {

@@ -33,6 +33,7 @@ type App struct {
 
 	used       profile.Connection // by the command
 	remembered bool               // the project comes from the directory
+	selected   string             // the name of the selected project, if it is used
 }
 
 // New returns the command line of this process.
@@ -98,6 +99,8 @@ func (a *App) hint(e *cactus.APIError) string {
 		return fmt.Sprintf("no valid token for %s: try cactus login", where)
 	case e.Status == 404 && a.remembered:
 		return fmt.Sprintf("the project in %s may be of another platform than %s: choose with --profile or --project", projectFile, where)
+	case e.Status == 404 && a.selected != "":
+		return fmt.Sprintf("the selected project %s may no longer exist on %s: choose with cactus project use, or --project", a.selected, where)
 	}
 	return ""
 }
@@ -108,8 +111,8 @@ func (a *App) root() *cobra.Command {
 		Short: "Deploy projects to Cactus and watch them run",
 		Long: `Deploy projects to Cactus and watch them run.
 
-The project is remembered in a .cactus-project file after the first deploy, or
-given with --project. "cactus login" remembers a platform and your token; the
+The project is the one given with --project, else the one that the first deploy
+remembered in a .cactus-project file, else the one of "cactus project use". "cactus login" remembers a platform and your token; the
 options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 		Example: `  cactus login --api https://api.example.com
   cactus deploy

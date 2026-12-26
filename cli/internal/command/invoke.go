@@ -32,7 +32,7 @@ The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.
 		if len(pos) > 1 {
 			path = pos[1]
 		}
-		id, err := a.project(id)
+		id, err := a.target(ctx, cl, id, nil)
 		if err != nil {
 			return err
 		}
