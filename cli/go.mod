@@ -3,7 +3,7 @@ module github.com/cactus-platform/saguaro/cli
 go 1.26.0
 
 require (
-	github.com/cactus-platform/saguaro/sdk/go v0.0.0
+	github.com/cactus-platform/saguaro/sdk/go v1.0.0
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/term v0.49.0
 )
