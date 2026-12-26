@@ -92,6 +92,15 @@ func (a *App) environmentCmd() *cobra.Command {
 				if e.ExpiresAt != nil {
 					fmt.Fprintf(out.W, ", expires %s", when(e.ExpiresAt))
 				}
+				if e.Stage > 0 {
+					fmt.Fprintf(out.W, ", stage %d", e.Stage)
+				}
+				if d := e.Deployment; d != nil {
+					fmt.Fprintf(out.W, "\nServes deployment %s", name(*d))
+					if d.By != "" {
+						fmt.Fprintf(out.W, " by %s", output.Clean(d.By))
+					}
+				}
 				fmt.Fprint(out.W, "\n\nFunctions\n")
 				var rows [][]any
 				for _, f := range e.Functions {
@@ -158,6 +167,9 @@ func (a *App) confirm(ctx context.Context, what, name string) error {
 func why(err error) string {
 	var api *cactus.APIError
 	if errors.As(err, &api) {
+		if api.NoRoute() {
+			return "the platform must be upgraded"
+		}
 		switch api.Status {
 		case 403:
 			return "not allowed"

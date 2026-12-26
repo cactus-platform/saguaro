@@ -37,7 +37,7 @@ func projectFlag(c *cobra.Command, p *string) {
 }
 
 func (a *App) deployCmd() *cobra.Command {
-	var name, id string
+	var name, id, env string
 	var follow, dry bool
 	c := &cobra.Command{
 		Use: "deploy [dir]", Short: "Upload a directory and follow its build", Args: args(0, 1),
@@ -46,9 +46,10 @@ func (a *App) deployCmd() *cobra.Command {
 Files such as .env are left out, since they usually hold secrets: set them with
 "cactus env set" instead. Name other files to leave out in .cactusignore, which is
 written like .gitignore; the line !.env sends that file anyway.`,
-		Example: "  cactus deploy\n  cactus deploy ./shop --name shop\n  cactus deploy --dry-run",
+		Example: "  cactus deploy\n  cactus deploy --env dev\n  cactus deploy ./shop --name shop\n  cactus deploy --dry-run",
 	}
 	c.Flags().StringVar(&name, "name", "", "name of a new project (default: the directory name)")
+	c.Flags().StringVar(&env, "env", "", "an environment that cactus.yaml declares (default: the main one)")
 	c.Flags().BoolVar(&follow, "wait", true, "wait for the build to finish")
 	c.Flags().BoolVar(&dry, "dry-run", false, "only list the files that would be sent, and those left out")
 	c.Flags().StringVar(&id, "project", "", "id or name of the project (default: the one of the directory, else a new one)")
@@ -67,6 +68,13 @@ written like .gitignore; the line !.env sends that file anyway.`,
 		if id == "" && name == "" {
 			name = filepath.Base(abs)
 		}
+		if env != "" { // an older platform would ignore it, and deploy to the main one
+			if has, err := cl.HasDeployments(ctx); err != nil {
+				return err
+			} else if !has {
+				return fmt.Errorf("%s cannot deploy to a chosen environment: the platform must be upgraded", cl.BaseURL)
+			}
+		}
 		a.progress.Start("packing " + dir)
 		files, left, err := cactus.Files(abs)
 		if err != nil {
@@ -80,13 +88,19 @@ written like .gitignore; the line !.env sends that file anyway.`,
 			return err
 		}
 		a.tellSecrets(left)
-		a.warnUnsaved(gitstate.Read(ctx, abs))
+		git := gitstate.Read(ctx, abs)
+		a.warnUnsaved(git)
 		fmt.Fprintf(a.Out, "uploading %s (%d bytes)\n", dir, len(archive))
 		a.progress.Start("uploading")
-		p, err := cl.UploadProgress(ctx, name, id, bytes.NewReader(archive), a.progress.Bytes)
+		source := cactus.Source{Name: name, Project: id, Environment: env, Progress: a.progress.Bytes}
+		if git != nil {
+			source.Commit, source.Ref, source.Dirty = git.Commit, git.Branch, git.Changed+git.Untracked > 0
+		}
+		up, err := cl.Deploy(ctx, source, bytes.NewReader(archive))
 		if err != nil {
 			return err
 		}
+		p := up.Project
 		if err := writeProject(abs, p.ID); err != nil {
 			fmt.Fprintf(a.Err, "warning: could not remember the project id: %v\n", err)
 		}
@@ -94,10 +108,18 @@ written like .gitignore; the line !.env sends that file anyway.`,
 		if !follow {
 			return nil
 		}
-		return cl.WaitReady(ctx, p.ID, 2*time.Second, func(s string) {
+		tell := func(s string) {
 			fmt.Fprintf(a.Out, "status: %s\n", a.printer().State(output.State(s)))
 			a.progress.Start(s)
-		})
+		}
+		if up.Deployment == "" { // an older platform
+			return cl.WaitReady(ctx, p.ID, 2*time.Second, tell)
+		}
+		d, err := cl.WaitDeployment(ctx, p.ID, up.Deployment, 2*time.Second, tell)
+		if err != nil {
+			return err
+		}
+		return a.outcome(d)
 	})
 	c.RunE = func(c *cobra.Command, pos []string) error {
 		if dry { // needs no platform
@@ -210,11 +232,33 @@ unless --fetch is given, which runs git fetch and changes no files.`,
 			}
 			git = gitstate.Read(ctx, ".")
 		}
+		var envs []cactus.Environment
+		if a.Terminal || a.json { // extra: the status does not fail without it
+			envs, _ = cl.Environments(ctx, id)
+		}
+		type serving struct {
+			Environment string             `json:"environment"`
+			Deployment  *cactus.Deployment `json:"deployment"` // null when the platform does not know it
+		}
+		var live []serving
+		for _, e := range envs {
+			if kind(e.Kind) == "environment" {
+				live = append(live, serving{e.Name, e.Deployment})
+			}
+		}
 		err = a.show(struct {
 			cactus.Project
-			Git *gitstate.State `json:"git,omitempty"`
-		}{p, git}, func(out output.Printer) error {
-			if err := projects(out, p); err != nil || git == nil || !out.Terminal {
+			Git  *gitstate.State `json:"git,omitempty"`
+			Live []serving       `json:"live,omitempty"`
+		}{p, git, live}, func(out output.Printer) error {
+			if err := projects(out, p); err != nil || !out.Terminal {
+				return err
+			}
+			mine := git
+			if readProject(".") != id {
+				mine = nil
+			}
+			if err := liveBlock(out, envs, mine); err != nil || git == nil {
 				return err
 			}
 			return gitBlock(out, git)
@@ -227,6 +271,36 @@ unless --fetch is given, which runs git fetch and changes no files.`,
 		return err
 	})
 	return a.asJSON(c)
+}
+
+func (a *App) unbindCmd() *cobra.Command {
+	var id string
+	var yes bool
+	c := &cobra.Command{Use: "unbind", Short: "Remove the Git binding, so pushes no longer deploy the project", Args: args(0, 0)}
+	projectFlag(c, &id)
+	c.Flags().BoolVar(&yes, "yes", false, "do not ask for confirmation")
+	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
+		id, err := a.target(ctx, cl, id, nil)
+		if err != nil {
+			return err
+		}
+		if !yes {
+			b, err := cl.Binding(ctx, id)
+			if err != nil {
+				return err
+			}
+			if err := a.confirm(ctx, fmt.Sprintf("Pushes to %s will no longer deploy the project. What it serves stays.", b), b.Owner+"/"+b.Name); err != nil {
+				return err
+			}
+		}
+		b, err := cl.Unbind(ctx, id)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(a.Out, "no longer bound to %s\n", b)
+		return nil
+	})
+	return c
 }
 
 func projects(out output.Printer, list ...cactus.Project) error {

@@ -104,6 +104,8 @@ func (a *App) hint(e *cactus.APIError) string {
 		where += " (profile " + a.used.Profile + ")"
 	}
 	switch {
+	case e.NoRoute():
+		return fmt.Sprintf("%s does not know this: the platform must be upgraded", where)
 	case e.Status == 401 && a.used.Withheld:
 		return fmt.Sprintf("the token of the profile was not sent, since it is not for %s: use --token, or cactus login --api %[1]s", a.used.API)
 	case e.Status == 401:
@@ -156,10 +158,11 @@ options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 			root.AddCommand(c)
 		}
 	}
-	add("work", a.overviewCmd(), a.deployCmd(), a.statusCmd(), a.listCmd(), a.projectCmd(), a.environmentCmd(), a.invokeCmd(), a.bindCmd(), a.envCmd())
+	add("work", a.overviewCmd(), a.deployCmd(), a.statusCmd(), a.listCmd(), a.projectCmd(), a.environmentCmd(), a.functionCmd(), a.invokeCmd(), a.envCmd(),
+		a.deploymentsCmd(), a.promoteCmd(), a.rollbackCmd(), a.bindCmd(), a.unbindCmd())
 	add("watch", a.logsCmd(), a.callsCmd(), a.statsCmd(), a.usageCmd(), a.traceCmd())
 	add("you", a.loginCmd(), a.logoutCmd(), a.profileCmd(), a.meCmd())
-	add("admin", a.tokenCmd(), a.userCmd(), a.groupCmd(), a.roleCmd(), a.limitCmd(), a.accessCmd(), a.settingsCmd())
+	add("admin", a.tokenCmd(), a.userCmd(), a.groupCmd(), a.roleCmd(), a.limitCmd(), a.accessCmd(), a.settingsCmd(), a.stackCmd())
 	add("versions", a.versionCmd())
 	add("versions", a.graftCmds()...)
 	a.addCompletion(root)

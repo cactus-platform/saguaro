@@ -70,14 +70,15 @@ type traffic struct {
 }
 
 type projectPage struct {
-	Project      cactus.Project    `json:"project"`
-	Binding      *cactus.Remote    `json:"binding"`
-	Environments []environmentLine `json:"environments"`
-	LastHour     *traffic          `json:"last_hour"`
-	Limit        *cactus.Limit     `json:"limit"`
-	Settings     []cactus.Setting  `json:"settings"`      // those of this project
-	Git          *gitstate.State   `json:"git,omitempty"` // when the directory has this project
-	Problems     map[string]string `json:"problems,omitempty"`
+	Project      cactus.Project      `json:"project"`
+	Binding      *cactus.Remote      `json:"binding"`
+	Environments []environmentLine   `json:"environments"`
+	Deployments  []cactus.Deployment `json:"deployments"` // the last ones
+	LastHour     *traffic            `json:"last_hour"`
+	Limit        *cactus.Limit       `json:"limit"`
+	Settings     []cactus.Setting    `json:"settings"`      // those of this project
+	Git          *gitstate.State     `json:"git,omitempty"` // when the directory has this project
+	Problems     map[string]string   `json:"problems,omitempty"`
 }
 
 func count[T any](list []T, err error) (*int, error) {
@@ -143,6 +144,7 @@ func (a *App) readProject(ctx context.Context, cl *cactus.Client, id string) (*p
 		}
 		return lines, err
 	})
+	section(&g, "deployments", &p.Deployments, func() ([]cactus.Deployment, error) { return cl.Deployments(ctx, id, "", 5, 0) })
 	section(&g, "last_hour", &p.LastHour, func() (*traffic, error) {
 		stats, err := cl.Stats(ctx, cactus.Past{Project: id, Since: "1h"})
 		t := &traffic{}
@@ -281,15 +283,30 @@ func (p *projectPage) print(out output.Printer) error {
 		} else if s := p.Problems["variables of "+e.Name]; s != "" {
 			variables = "variables: " + s
 		}
-		rows = append(rows, []any{"  " + e.Name, kind(e.Kind), when(&e.UpdatedAt), variables, cmp.Or(strings.Join(names, ", "), "(no functions)")})
+		rows = append(rows, []any{"  " + e.Name, kind(e.Kind), when(&e.UpdatedAt), commitOf(e), variables, cmp.Or(strings.Join(names, ", "), "(no functions)")})
 	}
 	if err := block(out, "Environments", rows, p.Problems["environments"]); err != nil {
+		return err
+	}
+	rows = nil
+	for _, r := range deploymentRows(p.Deployments) {
+		r[0] = "  " + r[0].(string)
+		rows = append(rows, r)
+	}
+	if err := block(out, "Last deployments", rows, p.Problems["deployments"]); err != nil {
 		return err
 	}
 	if err := block(out, "Settings of the project", settingRows(p.Settings), p.Problems["settings"]); err != nil || p.Git == nil {
 		return err
 	}
 	return gitBlock(out, p.Git)
+}
+
+func commitOf(e environmentLine) string {
+	if e.Deployment == nil {
+		return "-"
+	}
+	return name(*e.Deployment)
 }
 
 func settingRows(list []cactus.Setting) (rows [][]any) {

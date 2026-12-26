@@ -74,6 +74,21 @@ func (a *App) environmentNames() completion {
 	})
 }
 
+func (a *App) functionNames() completion {
+	return a.offer(func(ctx context.Context, cl *cactus.Client, c *cobra.Command) ([]string, error) {
+		id, err := a.optionProject(ctx, cl, c)
+		if err != nil {
+			return nil, err
+		}
+		list, err := cl.Functions(ctx, id, c.Flag("env").Value.String())
+		names := make([]string, len(list))
+		for i, f := range list {
+			names[i] = f.Name
+		}
+		return names, err
+	})
+}
+
 func (a *App) variableNames() completion {
 	return a.offer(func(ctx context.Context, cl *cactus.Client, c *cobra.Command) ([]string, error) {
 		id, err := a.optionProject(ctx, cl, c)
@@ -112,6 +127,7 @@ func (a *App) addCompletion(root *cobra.Command) {
 		"project edit": upTo(1, a.projectNames()), "project delete": upTo(1, a.projectNames()),
 		"limit show": upTo(1, a.projectNames()), "limit set": upTo(1, a.projectNames()), "limit reset": upTo(1, a.projectNames()),
 		"environment show": upTo(1, a.environmentNames()), "environment retire": upTo(1, a.environmentNames()),
+		"promote": upTo(1, a.environmentNames()), "function show": upTo(1, a.functionNames()),
 		"invoke": upTo(1, a.environmentNames()), "env diff": upTo(2, a.environmentNames()),
 		"env set": upTo(1, a.variableNames()), "env unset": upTo(1, a.variableNames()),
 		"profile use": upTo(1, a.profileNames), "profile delete": upTo(1, a.profileNames),

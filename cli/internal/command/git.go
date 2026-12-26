@@ -34,6 +34,40 @@ func gitBlock(out output.Printer, s *gitstate.State) error {
 	return out.List(rows)
 }
 
+// liveBlock writes which commit each environment serves, next to that of the
+// directory. git is nil when the directory is not that of the project.
+func liveBlock(out output.Printer, envs []cactus.Environment, git *gitstate.State) error {
+	var rows [][]any
+	for _, e := range envs {
+		if kind(e.Kind) != "environment" {
+			continue
+		}
+		rows = append(rows, []any{"  " + e.Name, serves(e, git)})
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	fmt.Fprint(out.W, "\nLive\n")
+	return out.List(rows)
+}
+
+func serves(e cactus.Environment, git *gitstate.State) string {
+	d := e.Deployment
+	switch {
+	case d == nil:
+		return "commit not known: deployed before the platform recorded it"
+	case d.Commit == "":
+		return name(*d) + ", commit not known"
+	case git == nil || git.Commit == "":
+		return name(*d)
+	case d.Commit != git.Commit:
+		return name(*d) + ", not your commit"
+	case d.Dirty:
+		return name(*d) + ", your commit and changes that were not committed"
+	}
+	return name(*d) + ", your commit"
+}
+
 func changes(s *gitstate.State) string {
 	if s.Changed+s.Untracked == 0 {
 		return "none"

@@ -7,7 +7,10 @@ import (
 	"io"
 	"reflect"
 	"strings"
+	"unicode"
 	"unicode/utf8"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // Printer writes results. Terminal adds headers to tables, and Color colours:
@@ -29,11 +32,24 @@ func (p Printer) JSON(v any) error {
 	return e.Encode(v)
 }
 
+// Clean removes what could control the terminal from text that others wrote, such
+// as logs and the output of builds. Tabs become spaces, and lines stay.
+func Clean(s string) string {
+	s = ansi.Strip(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\t", "    "))
+	return strings.Map(func(r rune) rune {
+		if r != '\n' && (unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r)) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
 // State is a cell coloured by what it says.
 type State string
 
 var colors = map[State]string{
 	"ready": "32", "active": "32", "allowed": "32",
+	"ok": "32", "down": "31", "interrupted": "31",
 	"failed": "31", "refused": "31", "disabled": "31", "revoked": "31",
 	"building": "33", "pending": "33", "deploying": "33",
 }
