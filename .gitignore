@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+/cli/dist/
+/cli/cactus
+/cli/cactus.exe
+coverage.out
