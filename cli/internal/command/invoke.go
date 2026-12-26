@@ -15,7 +15,7 @@ import (
 
 func (a *App) invokeCmd() *cobra.Command {
 	var id, method, data string
-	var debug bool
+	var debug, byName bool
 	c := &cobra.Command{
 		Use: "invoke <alias> [path]", Short: "Call a function", Args: args(1, 2),
 		Long: `Call a function. The reply goes to stdout, and what is said about it to stderr.
@@ -27,6 +27,7 @@ The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.
 	c.Flags().StringVar(&method, "method", "", "HTTP method (default: POST with --data, otherwise GET)")
 	c.Flags().StringVar(&data, "data", "", "JSON payload, or @file, or @- for stdin")
 	c.Flags().BoolVar(&debug, "debug", false, "show everything about the call (the environment must not be restricted, and telemetry.debug_keep must be set)")
+	c.Flags().BoolVar(&byName, "by-name", false, "the path is the name of a function, called whatever its routes are")
 	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
 		path := ""
 		if len(pos) > 1 {
@@ -40,6 +41,9 @@ The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.
 		if err != nil {
 			return err
 		}
+		if byName && (path == "" || method != "") {
+			return usageErr("--by-name needs the name of a function, and goes without --method")
+		}
 		m := strings.ToUpper(method)
 		if m == "" {
 			m = "GET"
@@ -49,7 +53,12 @@ The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.
 		}
 		out := &lines{w: a.Out, stop: a.progress.Stop}
 		a.progress.Start("calling " + pos[0] + "/" + strings.TrimPrefix(path, "/"))
-		r, err := cl.Invoke(ctx, id, pos[0], m, path, payload, debug, out)
+		var r cactus.Reply
+		if byName {
+			r, err = cl.InvokeByName(ctx, id, pos[0], path, payload, debug, out)
+		} else {
+			r, err = cl.Invoke(ctx, id, pos[0], m, path, payload, debug, out)
+		}
 		out.end()
 		if err != nil {
 			return err
