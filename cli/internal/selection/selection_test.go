@@ -3,6 +3,7 @@ package selection
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -40,6 +41,9 @@ func TestLeaveKeepsTheSelection(t *testing.T) {
 	}
 	if _, ok, _ := Left(getenv, other); ok {
 		t.Error("another platform has the place")
+	}
+	if runtime.GOOS == "windows" { // it has no such modes
+		return
 	}
 	files, _ := filepath.Glob(filepath.Join(home, "*", "*"))
 	for _, f := range files {
