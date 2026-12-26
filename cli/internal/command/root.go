@@ -14,6 +14,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/cactus-platform/graft/cambium"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 	"github.com/cactus-platform/saguaro/sdk/go/profile"
@@ -25,6 +26,8 @@ type App struct {
 	In       io.Reader
 	Getenv   func(string) string
 	Terminal bool // whether Out is one
+	// Width returns the width of the terminal that Err is. It is nil when Err is not one.
+	Width func() int
 	// ReadSecret reads a line without showing it. It is nil without a terminal.
 	ReadSecret func(context.Context) (string, error)
 
@@ -33,11 +36,21 @@ type App struct {
 
 	used       profile.Connection // by the command
 	remembered bool               // the project comes from the directory
+	progress   *output.Progress   // nil when none is to be shown
+	selected   string             // the name of the selected project, if it is used
 }
 
 // New returns the command line of this process.
 func New() *App {
 	a := &App{Out: os.Stdout, Err: os.Stderr, In: os.Stdin, Getenv: os.Getenv, Terminal: term.IsTerminal(int(os.Stdout.Fd()))}
+	if fd := int(os.Stderr.Fd()); term.IsTerminal(fd) {
+		a.Width = func() int {
+			if w, _, err := term.GetSize(fd); err == nil && w > 0 {
+				return w
+			}
+			return 80
+		}
+	}
 	if fd := int(os.Stdin.Fd()); term.IsTerminal(fd) {
 		a.ReadSecret = func(ctx context.Context) (string, error) {
 			before, err := term.GetState(fd)
@@ -92,12 +105,16 @@ func (a *App) hint(e *cactus.APIError) string {
 		where += " (profile " + a.used.Profile + ")"
 	}
 	switch {
+	case e.NoRoute():
+		return fmt.Sprintf("%s does not know this: the platform must be upgraded", where)
 	case e.Status == 401 && a.used.Withheld:
 		return fmt.Sprintf("the token of the profile was not sent, since it is not for %s: use --token, or cactus login --api %[1]s", a.used.API)
 	case e.Status == 401:
 		return fmt.Sprintf("no valid token for %s: try cactus login", where)
 	case e.Status == 404 && a.remembered:
-		return fmt.Sprintf("the project in %s may be of another platform than %s: choose with --profile or --project", projectFile, where)
+		return fmt.Sprintf("the project in %s may be of another platform than %s: choose with --profile or --project", ops.ProjectFile, where)
+	case e.Status == 404 && a.selected != "":
+		return fmt.Sprintf("the selected project %s may no longer exist on %s: choose with cactus project use, or --project", a.selected, where)
 	}
 	return ""
 }
@@ -108,8 +125,8 @@ func (a *App) root() *cobra.Command {
 		Short: "Deploy projects to Cactus and watch them run",
 		Long: `Deploy projects to Cactus and watch them run.
 
-The project is remembered in a .cactus-project file after the first deploy, or
-given with --project. "cactus login" remembers a platform and your token; the
+The project is the one given with --project, else the one that the first deploy
+remembered in a .cactus-project file, else the one of "cactus project use". "cactus login" remembers a platform and your token; the
 options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 		Example: `  cactus login --api https://api.example.com
   cactus deploy
@@ -142,12 +159,14 @@ options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 			root.AddCommand(c)
 		}
 	}
-	add("work", a.deployCmd(), a.statusCmd(), a.listCmd(), a.projectCmd(), a.invokeCmd(), a.bindCmd(), a.envCmd())
+	add("work", a.uiCmd(), a.overviewCmd(), a.deployCmd(), a.statusCmd(), a.listCmd(), a.projectCmd(), a.environmentCmd(), a.functionCmd(), a.invokeCmd(), a.envCmd(),
+		a.deploymentsCmd(), a.promoteCmd(), a.rollbackCmd(), a.bindCmd(), a.unbindCmd())
 	add("watch", a.logsCmd(), a.callsCmd(), a.statsCmd(), a.usageCmd(), a.traceCmd())
 	add("you", a.loginCmd(), a.logoutCmd(), a.profileCmd(), a.meCmd())
-	add("admin", a.tokenCmd(), a.userCmd(), a.groupCmd(), a.roleCmd(), a.limitCmd(), a.accessCmd(), a.settingsCmd())
+	add("admin", a.tokenCmd(), a.userCmd(), a.groupCmd(), a.roleCmd(), a.limitCmd(), a.accessCmd(), a.settingsCmd(), a.stackCmd())
 	add("versions", a.versionCmd())
 	add("versions", a.graftCmds()...)
+	a.addCompletion(root)
 	return parent(root)
 }
 
@@ -193,11 +212,23 @@ func (a *App) asJSON(c *cobra.Command) *cobra.Command {
 }
 
 func (a *App) printer() output.Printer {
-	color := a.Terminal && a.Getenv("NO_COLOR") == "" && a.Getenv("TERM") != "dumb"
+	return output.Printer{W: a.Out, Terminal: a.Terminal, Color: a.Terminal && a.Getenv("NO_COLOR") == "" && a.codes()}
+}
+
+// codes reports whether the terminal understands escape codes.
+func (a *App) codes() bool {
 	if runtime.GOOS == "windows" && a.Getenv("WT_SESSION") == "" && a.Getenv("TERM") == "" {
-		color = false // the old console shows the codes
+		return false // the old console shows them
 	}
-	return output.Printer{W: a.Out, Terminal: a.Terminal, Color: color}
+	return a.Getenv("TERM") != "dumb"
+}
+
+// showProgress prepares the line that shows what is going on, for a terminal.
+func (a *App) showProgress() {
+	if a.progress == nil && a.Width != nil && !a.json && a.codes() {
+		a.progress = output.NewProgress(a.Err, a.Getenv("NO_COLOR") == "", a.Width)
+		a.Out, a.Err = a.progress.Over(a.Out, a.Terminal), a.progress.Over(a.Err, false)
+	}
 }
 
 // show prints v as JSON if asked to, else with text.
@@ -246,6 +277,9 @@ func (a *App) call(run func(ctx context.Context, cl *cactus.Client, pos []string
 		if err != nil {
 			return err
 		}
+		a.showProgress()
+		a.progress.Start("asking " + cl.BaseURL)
+		defer a.progress.Stop()
 		return run(c.Context(), cl, pos)
 	}
 }

@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard   Functions  [Stages]  Deployments   Map   Metrics   Logs   Settings
+ ╭───────────────╮     ╭───────────────╮     ╭───────────────────────────────╮
+ │ dev           │     │ staging       │     │ > prod                        │
+ │ #48 (8888888) │ --> │ #47 (7777777) │ --> │ #41 (1111111)                 │
+ │ 5m ago        │     │ 2h ago        │     │ 40m ago  ! 1 variable missing │
+ ╰───────────────╯     ╰───────────────╯     ╰───────────────────────────────╯
+
+ prod                                                                │ Variables  values are never shown
+                                                                     │
+ serves     #41 (1111111), 40m ago by ada                            │ > API_KEY
+ functions  4                                                        │
+ is         restricted: it serves real users                         │
+                                                                     │
+ Compared with staging                                               │
+   orders changed                                                    │
+   stock changed                                                     │
+   users changed                                                     │
+   web changed                                                       │
+ ! DB_URL is missing in prod                                         │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+                                                                     │
+ (p promote)   b roll back   s set   i import   u unset   x retire   enter work here   : commands   ? help

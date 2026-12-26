@@ -1,0 +1,24 @@
+ staging-eu > shop > prod > #50                               ada   read 0s ago
+
+
+ #50 (0000000)  failed
+
+ environment  dev
+ source       upload
+ commit       0000000000000000000000000000000000000000
+ by           ada
+ started      2026-01-02 11:59
+ took         30s
+ release      r2
+
+ build orders: exit status 1
+
+ What was found in the code
+ error [PY001] src/orders.py:3: no name
+
+ The end of the output of the build
+ pip install
+ no such package
+
+
+ (b roll back to it)   : commands   ? help

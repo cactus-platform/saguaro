@@ -17,6 +17,7 @@ func TestTelemetryCommands(t *testing.T) {
 	at := "2026-01-02T03:04:05Z"
 	var sent string
 	answers := map[string]any{
+		"/api/v1/repositories/":   []map[string]any{{"id": "p", "name": "shop"}},
 		"/api/v1/telemetry/calls": []map[string]any{{"invocation": "i-1", "time": at, "environment": "prod", "function": "hello", "status": 500, "start": "cold", "total_us": 1500, "error_code": "boom"}},
 		"/api/v1/telemetry/stats": []map[string]any{{"environment": "prod", "function": "hello", "calls": 7, "p95_us": 2500.4}},
 		"/api/v1/telemetry/usage": []map[string]any{{"time": at, "environment": "prod", "function": "hello", "instance": "c1", "cpu_percent": 12.34, "memory": 3 << 20}},
@@ -39,7 +40,7 @@ func TestTelemetryCommands(t *testing.T) {
 		code            int
 	}{
 		{"calls --project p --outcome error --since 2h -n 5", "prod  hello  500  cold  1.5ms  boom", "limit=5&outcome=error&project=p&since=2h", 0},
-		{"calls --project p --outcome odd", "", "", 2},
+		{"calls --project shop --outcome odd", "", "", 2},
 		{"calls --project p -n 0", "", "", 2},
 		{"stats --project p --step 5m", "prod  hello  7", "project=p&step=5m", 0},
 		{"usage --project p --env prod", "c1  12.3%  3.0 MiB", "environment=prod&limit=20&project=p", 0},

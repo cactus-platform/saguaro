@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard   Functions   Stages  [Deployments]  Map   Metrics   Logs   Settings
+   NUMBER  ENVIRONMENT  STATUS  SOURCE  COMMIT   BY   STARTED  TOOK                 │ #50 (0000000)  failed
+ > #50     dev          failed  upload  0000000  ada  1m ago   30s                  │
+   #48     dev          ready   upload  8888888  ada  5m ago   30s                  │ environment  dev
+   #47     staging      ready   upload  7777777  ada  2h ago   30s                  │ source       upload
+   #41     prod         ready   upload  1111111  ada  40m ago  30s                  │ commit       0000000000000000000000000000000000000000
+   #40     prod         ready   upload  0000000  ada  2d ago   30s                  │ by           ada
+                                                                                    │ started      2026-01-02 11:59
+                                                                                    │ took         30s
+                                                                                    │ release      r2
+                                                                                    │
+                                                                                    │ build orders: exit status 1
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ enter open   d deploy   (b roll back to it)   : commands   ? help

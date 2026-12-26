@@ -1,0 +1,24 @@
+ staging-eu > shop > prod                                         ada   live 0s
+ 1 2 [Stages] 4 5 6 7 8
+ ╭───────────────╮     ╭───────────────╮     ╭───────────────────────────────╮
+ │ dev           │     │ staging       │     │ > prod                        │
+ │ #48 (8888888) │ --> │ #47 (7777777) │ --> │ #41 (1111111)                 │
+ │ 5m ago        │     │ 2h ago        │     │ 40m ago  ! 1 variable missing │
+ ╰───────────────╯     ╰───────────────╯     ╰───────────────────────────────╯
+
+ prod                                  │ Variables  values are never shown
+                                       │
+ serves     #41 (1111111), 40m ago by  │ > API_KEY
+            ada                        │
+ functions  4                          │
+ is         restricted: it serves real │
+            users                      │
+                                       │
+ Compared with staging                 │
+   orders changed                      │
+   stock changed                       │
+   users changed                       │
+   web changed                         │
+ ! DB_URL is missing in prod           │
+                                       │
+ (p promote)   b roll back   s set   i import   : commands   ? help

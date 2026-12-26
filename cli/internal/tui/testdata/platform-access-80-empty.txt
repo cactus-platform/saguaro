@@ -1,0 +1,24 @@
+ staging-eu                                                       ada   live 0s
+  Dashboard   Projects   Stack  [Access]  Settings
+ Users   Groups   Roles   API tokens   My tokens                            tab
+   NAME  STATE     EMAIL
+ > ada   active    ada@example.com
+   bob   disabled
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ enter tokens   n new   x disable   g give a role   : commands   ? help

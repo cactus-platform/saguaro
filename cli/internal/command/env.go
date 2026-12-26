@@ -1,14 +1,18 @@
 package command
 
 import (
+	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
@@ -16,11 +20,11 @@ import (
 func (a *App) envCmd() *cobra.Command {
 	var id, env string
 	cmd := parent(&cobra.Command{Use: "env", Short: "Manage the variables and secrets of an environment"})
-	cmd.PersistentFlags().StringVar(&id, "project", "", "project id (default: the one remembered in the directory)")
+	cmd.PersistentFlags().StringVar(&id, "project", "", "id or name of the project (default: the one of the directory, else of cactus project use)")
 	cmd.PersistentFlags().StringVar(&env, "env", "prod", "environment")
 	in := func(run func(ctx context.Context, cl *cactus.Client, id string, pos []string) error) func(*cobra.Command, []string) error {
 		return a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
-			id, err := a.project(id)
+			id, err := a.target(ctx, cl, id, cmd.PersistentFlags().Lookup("env"))
 			if err != nil {
 				return err
 			}
@@ -77,10 +81,93 @@ func (a *App) envCmd() *cobra.Command {
 			return nil
 		}),
 	}
+	var yes bool
+	load := &cobra.Command{
+		Use: "import <file>", Short: "Set every variable of a file such as .env", Args: args(1, 1),
+		Long: `Set every variable of a file such as .env, after asking.
+
+The file has lines such as NAME=value. Comments, "export" and quotes are understood,
+and a value in quotes can span lines. Other variables in a value are not replaced.`,
+		Example: "  cactus env import .env --env staging",
+		RunE: in(func(ctx context.Context, cl *cactus.Client, id string, pos []string) error {
+			b, err := os.ReadFile(pos[0])
+			if err != nil {
+				return err
+			}
+			vars, err := ops.ParseEnv(string(b))
+			if err != nil {
+				return fmt.Errorf("%s: %w", pos[0], err)
+			}
+			if err := ops.CheckVariables(vars); err != nil {
+				return fmt.Errorf("%s: %w; nothing was set", pos[0], err)
+			}
+			if len(vars) == 0 {
+				return fmt.Errorf("%s has no variables", pos[0])
+			}
+			names := make([]string, len(vars))
+			for i, v := range vars {
+				names[i] = v.Name
+			}
+			if !yes {
+				a.progress.Stop()
+				fmt.Fprintf(a.Err, "This sets %d variables in %s, and replaces those that exist:\n  %s\nContinue? [y/N] ", len(vars), env, strings.Join(names, ", "))
+				if !a.agreed(ctx) {
+					return errors.New("nothing was set")
+				}
+			}
+			for i, v := range vars {
+				if _, err := cl.SetEnv(ctx, id, env, v.Name, v.Value); err != nil {
+					return fmt.Errorf("%s could not be set: %w (set: %s; not set: %s)", v.Name, err, first(strings.Join(names[:i], ", "), "none"), strings.Join(names[i:], ", "))
+				}
+			}
+			fmt.Fprintf(a.Out, "%d variables set in %s\n", len(vars), env)
+			return nil
+		}),
+	}
+	load.Flags().BoolVar(&yes, "yes", false, "do not ask")
+	diff := a.asJSON(&cobra.Command{
+		Use: "diff <environment> <environment>", Short: "Compare the variable names of two environments, never the values", Args: args(2, 2),
+		RunE: a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
+			id, err := a.target(ctx, cl, id, nil)
+			if err != nil {
+				return err
+			}
+			var sets [2][]string
+			for i, e := range pos {
+				if sets[i], err = cl.EnvNames(ctx, id, e); err != nil {
+					return fmt.Errorf("%s: %w", e, err)
+				}
+			}
+			only := func(x, y []string) []string {
+				return slices.DeleteFunc(append([]string{}, x...), func(n string) bool { return slices.Contains(y, n) })
+			}
+			left, right := only(sets[0], sets[1]), only(sets[1], sets[0])
+			return a.show(map[string]any{"only_in": map[string][]string{pos[0]: left, pos[1]: right}, "in_both": len(sets[0]) - len(left)}, func(out output.Printer) error {
+				var rows [][]any
+				for _, n := range left {
+					rows = append(rows, []any{n, "missing in " + pos[1]})
+				}
+				for _, n := range right {
+					rows = append(rows, []any{n, "missing in " + pos[0]})
+				}
+				slices.SortFunc(rows, func(x, y []any) int { return strings.Compare(x[0].(string), y[0].(string)) })
+				fmt.Fprintf(a.Err, "%d names are in both; values are not compared\n", len(sets[0])-len(left))
+				return out.List(rows)
+			})
+		}),
+	})
 	var purge bool
 	retire := &cobra.Command{
 		Use: "retire", Short: "Stop serving an environment", Args: args(0, 0),
-		RunE: in(func(ctx context.Context, cl *cactus.Client, id string, _ []string) error {
+		// It does not ask, so it never applies to the selected project.
+		RunE: a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
+			id, err := a.here(ctx, cl, id)
+			if err == errNoProject {
+				return usageErr("no project: pass --project, since env retire does not use the selected one")
+			}
+			if err != nil {
+				return err
+			}
 			n, err := cl.RetireEnv(ctx, id, env, purge)
 			if err != nil {
 				return err
@@ -90,23 +177,33 @@ func (a *App) envCmd() *cobra.Command {
 		}),
 	}
 	retire.Flags().BoolVar(&purge, "secrets", false, "also delete the secrets of the environment")
-	cmd.AddCommand(list, set, unset, retire)
+	cmd.AddCommand(list, set, unset, load, diff, retire)
 	return cmd
+}
+
+// agreed reads the answer to a question. No answer is a no.
+func (a *App) agreed(ctx context.Context) bool {
+	typed, _ := wait(ctx, func() (string, error) { return bufio.NewReader(a.In).ReadString('\n') })
+	switch strings.ToLower(strings.TrimSpace(typed)) {
+	case "y", "yes":
+		return true
+	}
+	return false
 }
 
 // secretValue reads a value from the terminal without showing it, or from stdin.
 func (a *App) secretValue(ctx context.Context, name string) ([]byte, error) {
+	a.progress.Stop()
 	if a.ReadSecret != nil {
 		fmt.Fprintf(a.Err, "Value of %s: ", name)
 		s, err := a.ReadSecret(ctx)
 		fmt.Fprintln(a.Err)
 		return []byte(s), err
 	}
-	const most = 64 << 10
-	b, err := io.ReadAll(io.LimitReader(a.In, most+3))
+	b, err := io.ReadAll(io.LimitReader(a.In, ops.MaxValue+3))
 	b = []byte(strings.TrimRight(string(b), "\r\n"))
-	if err == nil && len(b) > most {
-		return nil, fmt.Errorf("the value is longer than %d bytes", most)
+	if err == nil && len(b) > ops.MaxValue {
+		return nil, fmt.Errorf("the value is longer than %d bytes", ops.MaxValue)
 	}
 	return b, err
 }

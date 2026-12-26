@@ -1,0 +1,40 @@
+ staging-eu                                                                                                                   ada   loading
+ [Dashboard]  Projects   Stack   Access   Settings
+
+ loading...
+
+
+
+
+
+
+                                ╭─────────────────────────────────────────────────────────────────────────╮
+                                │ Where do you want to go?                                                │
+                                │ / type to search                                                        │
+                                │                                                                         │
+                                │ > Platform  staging-eu, 0 projects                                      │
+                                │                                                                         │
+                                │ enter choose   esc close                                                │
+                                ╰─────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ enter open   : commands   ? help

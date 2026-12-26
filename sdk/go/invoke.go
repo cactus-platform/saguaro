@@ -21,8 +21,17 @@ type Reply struct {
 // "preview/<owner>/<name>/<pr>". The body goes to out as it arrives: a stream
 // lasts for as long as the function allows.
 func (c *Client) Invoke(ctx context.Context, project, alias, method, path string, payload []byte, debug bool, out io.Writer) (Reply, error) {
-	u := c.url("/run/" + url.PathEscape(project) + "/" + strings.Trim(alias, "/") + "/" + strings.TrimLeft(path, "/"))
-	req, err := http.NewRequestWithContext(ctx, method, u, bytes.NewReader(payload))
+	return c.reply(ctx, method, "/run/"+url.PathEscape(project)+"/"+strings.Trim(alias, "/")+"/"+strings.TrimLeft(path, "/"), payload, debug, out)
+}
+
+// InvokeByName calls a function whatever its routes are, with payload as its
+// input. The rest is as for Invoke.
+func (c *Client) InvokeByName(ctx context.Context, project, alias, function string, payload []byte, debug bool, out io.Writer) (Reply, error) {
+	return c.reply(ctx, http.MethodPost, "/call/"+url.PathEscape(project)+"/"+strings.Trim(alias, "/")+"/"+url.PathEscape(function), payload, debug, out)
+}
+
+func (c *Client) reply(ctx context.Context, method, path string, payload []byte, debug bool, out io.Writer) (Reply, error) {
+	req, err := http.NewRequestWithContext(ctx, method, c.url(path), bytes.NewReader(payload))
 	if err != nil {
 		return Reply{}, err
 	}

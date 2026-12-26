@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard  [Functions]  Stages   Deployments   Map   Metrics   Logs   Settings
+                                                                                    │
+ This environment serves no functions: D deploys the directory.                     │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ (enter open)   (c call)   (L logs)   (C calls)   (e compare stages)   / filter   : commands   ? help

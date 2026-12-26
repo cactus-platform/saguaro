@@ -1,0 +1,16 @@
+  ENTRYPOINT     WEBSOCKET /chat
+     |
+  ACCESS         visibility: public
+     |
+  INSTANCE       warm 0, timeout of the platform            else 502, 504
+                 network isolated
++----|-- in the instance --------------------------------------------------+
+| AUTH           who                                             else 401  |
+|    |                                                                     |
+| MESSAGE        each message is a call of its own                         |
+|    |                                                                     |
+| HANDLER        chat()                                          else 500  |
++----|---------------------------------------------------------------------+
+  RESPONSE       messages to the client
+     |
+  SESSION        kept in the store between messages

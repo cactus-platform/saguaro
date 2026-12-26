@@ -1,0 +1,24 @@
+ staging-eu > shop > prod                                         ada   live 0s
+ 1 2 3 [Deployments] 5 6 7 8
+
+ Nothing was deployed since the platform records deployments.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (enter open)   d deploy   (b roll back to it)   : commands   ? help

@@ -6,11 +6,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -250,6 +252,19 @@ func TestFollowGivesUpOnClientErrors(t *testing.T) {
 	}
 }
 
+func TestInvokeByName(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		fmt.Fprint(w, r.Method, " ", r.URL.EscapedPath(), " ", string(b))
+	}))
+	defer srv.Close()
+	var out strings.Builder
+	r, err := (&Client{BaseURL: srv.URL}).InvokeByName(context.Background(), "p 1", "prod", "count", []byte(`{}`), false, &out)
+	if err != nil || r.Status != 200 || out.String() != "POST /call/p%201/prod/count {}" {
+		t.Error(out.String(), err)
+	}
+}
+
 func TestInvoke(t *testing.T) {
 	var method, path, ctype, dbg string
 	var body []byte
@@ -280,5 +295,58 @@ func TestAnswersThatAreNotTheAPI(t *testing.T) {
 	defer srv.Close()
 	if _, err := (&Client{BaseURL: srv.URL}).Me(context.Background()); err == nil || !strings.Contains(err.Error(), "Cactus API") {
 		t.Fatalf("a web page must not look like a success: %v", err)
+	}
+}
+
+func TestEnvironmentAndBinding(t *testing.T) {
+	var asked string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.EscapedPath()
+		if strings.Contains(asked, "bindings") {
+			fmt.Fprint(w, wrap(Remote{"github", "acme", "shop"}))
+			return
+		}
+		fmt.Fprint(w, wrap(map[string]any{"name": "preview/a/b/1", "kind": "preview", "functions": []any{map[string]any{"name": "f"}}}))
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL}
+	e, err := c.Environment(context.Background(), "p-1", "preview/a/b/1")
+	if err != nil || e.Kind != "preview" || len(e.Functions) != 1 || asked != "/api/v1/repositories/p-1/environments/preview%2Fa%2Fb%2F1" {
+		t.Fatalf("%+v %v %s", e, err, asked)
+	}
+	b, err := c.Binding(context.Background(), "p-1")
+	if err != nil || b.String() != "github:acme/shop" || asked != "/api/v1/bindings/p-1" {
+		t.Fatalf("%+v %v %s", b, err, asked)
+	}
+}
+
+func TestUploadProgress(t *testing.T) {
+	var length int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/moved" {
+			http.Redirect(w, r, "/moved", http.StatusTemporaryRedirect)
+			return
+		}
+		length = r.ContentLength
+		if f, _, err := r.FormFile("platform.cactus.repository.source"); err != nil {
+			t.Error(err)
+		} else if b, _ := io.ReadAll(f); len(b) != 300_000 {
+			t.Errorf("%d bytes arrived", len(b))
+		}
+		fmt.Fprint(w, wrap(map[string]any{"status": "pending", "repository": map[string]any{"id": "p-1"}}))
+	}))
+	defer srv.Close()
+	var mu sync.Mutex // the first request may still be read when the second starts
+	var sent, total int64
+	up, err := (&Client{BaseURL: srv.URL}).Deploy(context.Background(), Source{Name: "shop", Progress: func(s, all int64) {
+		mu.Lock()
+		defer mu.Unlock()
+		sent, total = s, all
+	}}, bytes.NewReader(make([]byte, 300_000)))
+	p := up.Project
+	mu.Lock()
+	defer mu.Unlock()
+	if err != nil || p.ID != "p-1" || sent != total || total != length || total < 300_000 {
+		t.Fatalf("%+v %v: sent %d of %d, the API got %d", p, err, sent, total, length)
 	}
 }

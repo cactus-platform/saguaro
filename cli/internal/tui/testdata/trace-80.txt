@@ -1,0 +1,24 @@
+ staging-eu > shop > prod > orders > call inv-1               ada   read 0s ago
+ [Trace]  X-ray
+ call    orders in prod, GET /orders/{id}
+ when    2026-01-02 11:59:00.000
+ result  200 in 212ms
+ start   warm
+ used    4.0ms of CPU, 40.0 MiB of memory
+ id      inv-1
+
+ > orders    █████████████████████████████████████████████████████ 212ms
+     resolve █                                                     2.0ms
+     access  █                                                     2.0ms
+     handler   █████████████████████████████████████████████       180ms
+     stock             ██████████████████                          74ms !
+
+
+
+
+
+
+
+
+
+ x X-ray   : commands   ? help

@@ -1,0 +1,40 @@
+ staging-eu > shop > prod > orders                                                                                            ada   live 0s
+ [Flow]  Calls   Logs   Metrics   Settings
+                                                                   src/orders.py:12 │ ENTRYPOINT
+ > ENTRYPOINT     GET /orders/{id}                                                  │
+      |                                                                             │ GET /orders/{id}
+   ACCESS         visibility: project, web/*                            else 404    │
+      |                                                                             │ The ways to call the function. Every function can
+   CACHE          off                                                               │ also be called by its name.
+      |                                                                             │
+   INSTANCE       warm 2, 256Mi, timeout 10s                       else 502, 504    │ https://github.com/cactus-
+                  network isolated                                                  │ platform/cactus/blob/main/docs/build/calling-
+ +----|-- in the instance --------------------------------------------------------+ │ functions.md
+ | AUTH           check_token                                           else 401  | │
+ |    |                                                                           | │
+ | MIDDLEWARES    1  log_request, wraps the handler                               | │
+ |                2  +- load_user, at the same time:                              | │
+ |                   +- load_cart                                                 | │
+ |    |                                                                           | │
+ | HANDLER        orders(id: string, expand?: bool)                     else 500  | │
+ |                called: stock, users, another project                           | │
+ +----|---------------------------------------------------------------------------+ │
+   RESPONSE       JSON, 200 by default                                              │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ c call   t last calls   e compare   : commands   ? help

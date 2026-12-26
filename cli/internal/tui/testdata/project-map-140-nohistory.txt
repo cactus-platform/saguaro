@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   no data
+  Dashboard   Functions   Stages   Deployments  [Map]  Metrics   Logs   Settings
+
+ ! this platform keeps no history: an administrator has to set up ClickHouse
+
+ Calls, graphs and the map need it. Set the address of ClickHouse for the API, then keep calls with:
+   cactus settings set telemetry.calls_keep 168h
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (enter open)   (C calls)   (L logs)   t last 1h   : commands   ? help

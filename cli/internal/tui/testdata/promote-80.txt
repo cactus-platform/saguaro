@@ -1,0 +1,24 @@
+ staging-eu > shop > prod                                         ada   live 0s
+ 1 2 [Stages] 4 5 6 7 8
+ ╭───────────────╮     ╭───────────────╮     ╭───────────────────────────────╮
+ │╭──────────────────────────────────────────────────────────────────────────╮
+ ││ Promote staging to prod                                                  │
+ ││ prod serves #41 (1111111) now, and will serve #47 (7777777), as staging  │
+ ╰│ does. Nothing is built: it is the same code, with the variables of prod. │
+  │                                                                          │
+ s│ orders changed, stock changed, users changed, web changed.               │
+  │                                                                          │
+ s│ ! DB_URL missing in prod: it is refused if the code needs it.            │
+  │                                                                          │
+ f│ Type prod to confirm                                                     │
+  │ >                                                                        │
+ C│                                                                          │
+  │ the same as: cactus promote staging --project shop                       │
+  │ enter next or confirm   shift+tab before   esc cancel                    │
+  ╰──────────────────────────────────────────────────────────────────────────╯
+   web changed                         │
+                                       │
+                                       │
+                                       │
+                                       │
+ p promote   b roll back   s set   i import   : commands   ? help

@@ -1,0 +1,24 @@
+ staging-eu > shop > prod                                         ada   no data
+ 1 2 3 [Deployments] 5 6 7 8
+
+ ! Something broke
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (enter open)   d deploy   (b roll back to it)   : commands   ? help

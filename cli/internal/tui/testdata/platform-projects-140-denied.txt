@@ -1,0 +1,40 @@
+ staging-eu                                                                                                                   eve   live 0s
+  Dashboard  [Projects]  Stack   Access   Settings
+   PROJECT  STATUS  LIVE  CALLS/h  ERR                                              │ shop
+ > shop     ready   -     -        -                                                │ 00000000-0000-4000-8000-000000000001
+   billing  failed  -     -        -                                                │
+                                                                                    │ nothing is deployed
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ enter open   (n new)   (e rename)   (x delete)   : commands   ? help

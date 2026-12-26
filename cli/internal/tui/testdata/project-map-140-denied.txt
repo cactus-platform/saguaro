@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     eve   no data
+  Dashboard   Functions   Stages   Deployments  [Map]  Metrics   Logs   Settings
+
+ ! not allowed: You may not do this
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (enter open)   (C calls)   (L logs)   t last 1h   : commands   ? help
