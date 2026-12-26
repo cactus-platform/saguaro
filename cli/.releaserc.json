@@ -1,0 +1,11 @@
+{
+  "branches": ["main"],
+  "tagFormat": "cli/v${version}",
+  "plugins": [
+    ["./scripts/scoped-commits.mjs", { "preset": "conventionalcommits" }],
+    "@semantic-release/changelog",
+    ["@semantic-release/exec", { "prepareCmd": "./scripts/build-release.sh ${nextRelease.version}" }],
+    ["@semantic-release/github", { "assets": ["dist/*.tar.gz", "dist/*.zip", "dist/checksums.txt"] }],
+    ["@semantic-release/git", { "message": "chore(release): cli ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}" }]
+  ]
+}
