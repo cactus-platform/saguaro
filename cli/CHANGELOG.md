@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/cactus-platform/saguaro/compare/cli%2Fv1.1.0...cli%2Fv1.2.0) (2026-12-26)
+
+### Features
+
+* **cli:** names the secrets that deploy leaves out, and adds --dry-run ([34c4106](https://github.com/cactus-platform/saguaro/commit/34c41068988e90b463e542bfb484dcd56e226ce9))
+
+### Bug Fixes
+
+* **sdk:** leaves .env files out of uploads, and what .cactusignore names ([b28c253](https://github.com/cactus-platform/saguaro/commit/b28c253a40710dbe0a6a25e653677da11e59116d))
+
 ## [1.1.0](https://github.com/cactus-platform/saguaro/compare/cli%2Fv1.0.0...cli%2Fv1.1.0) (2026-12-26)
 
 ### Features
