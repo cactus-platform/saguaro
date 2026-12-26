@@ -43,9 +43,9 @@ type Connection struct {
 	Withheld   bool   // the profile has a token, but for another platform
 }
 
-// Connect chooses the platform and the token, reading $CACTUS_API, $CACTUS_TOKEN
+// Choose picks the platform and the token, reading $CACTUS_API, $CACTUS_TOKEN
 // and $CACTUS_PROFILE. The token of a profile is only ever given for its platform.
-func (c *Config) Connect(o Options, getenv func(string) string) (Connection, error) {
+func (c *Config) Choose(o Options, getenv func(string) string) (Connection, error) {
 	chosen := cmp.Or(o.Profile, getenv("CACTUS_PROFILE"))
 	name := cmp.Or(chosen, c.Current)
 	p, ok := c.Profiles[name]
@@ -125,13 +125,18 @@ func (c *Config) Save(path string) error {
 // SameAPI reports whether two URLs are the same platform, so that a token may
 // be sent to one if it is for the other.
 func SameAPI(a, b string) bool {
-	x, errX := origin(a)
-	y, errY := origin(b)
+	x, errX := Origin(a)
+	y, errY := Origin(b)
 	return errX == nil && errY == nil && x == y
 }
 
-func origin(s string) (string, error) {
-	u, err := url.Parse(s)
+// Origin is the one spelling of the URL of a platform, to compare it or to keep
+// something for it.
+func Origin(api string) (string, error) {
+	if err := CheckAPI(api); err != nil {
+		return "", err
+	}
+	u, err := url.Parse(api)
 	if err != nil {
 		return "", err
 	}

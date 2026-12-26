@@ -24,7 +24,7 @@ func config() *profile.Config {
 	}}
 }
 
-func TestConnect(t *testing.T) {
+func TestChoose(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		opts profile.Options
@@ -52,7 +52,7 @@ func TestConnect(t *testing.T) {
 			profile.Connection{API: other, Token: "opt"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := config().Connect(c.opts, func(k string) string { return c.env[k] })
+			got, err := config().Choose(c.opts, func(k string) string { return c.env[k] })
 			if err != nil || got != c.want {
 				t.Fatalf("got %+v, %v; want %+v", got, err, c.want)
 			}
@@ -60,20 +60,20 @@ func TestConnect(t *testing.T) {
 	}
 }
 
-func TestConnectWithoutProfiles(t *testing.T) {
-	got, err := new(profile.Config).Connect(profile.Options{}, func(string) string { return "" })
+func TestChooseWithoutProfiles(t *testing.T) {
+	got, err := new(profile.Config).Choose(profile.Options{}, func(string) string { return "" })
 	if want := (profile.Connection{API: "http://localhost:8080"}); err != nil || got != want {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
 
-func TestConnectRefuses(t *testing.T) {
+func TestChooseRefuses(t *testing.T) {
 	none := func(string) string { return "" }
-	if _, err := config().Connect(profile.Options{Profile: "nope"}, none); err == nil || !strings.Contains(err.Error(), `no profile "nope"`) {
+	if _, err := config().Choose(profile.Options{Profile: "nope"}, none); err == nil || !strings.Contains(err.Error(), `no profile "nope"`) {
 		t.Fatal(err)
 	}
 	for _, api := range []string{"home.example", "ftp://home.example", "https://me:pw@home.example", "https://home.example?x=1"} {
-		if _, err := config().Connect(profile.Options{API: api}, none); err == nil {
+		if _, err := config().Choose(profile.Options{API: api}, none); err == nil {
 			t.Errorf("%s was accepted", api)
 		}
 	}
@@ -92,6 +92,15 @@ func TestSameAPI(t *testing.T) {
 		if profile.SameAPI(c.a, c.b) != c.same {
 			t.Errorf("%s %s", c.a, c.b)
 		}
+	}
+}
+
+func TestOrigin(t *testing.T) {
+	if o, err := profile.Origin("HTTPS://A.example/Base/"); err != nil || o != "https://a.example/Base" {
+		t.Fatalf("%q %v", o, err)
+	}
+	if o, err := profile.Origin("a.example"); err == nil {
+		t.Fatalf("%q", o)
 	}
 }
 

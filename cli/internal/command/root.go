@@ -214,7 +214,7 @@ func (a *App) client() (*cactus.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c, err := cfg.Connect(profile.Options{API: a.api, Token: a.token, Profile: a.profile}, a.Getenv)
+	c, err := cfg.Choose(profile.Options{API: a.api, Token: a.token, Profile: a.profile}, a.Getenv)
 	if err != nil {
 		return nil, err
 	}

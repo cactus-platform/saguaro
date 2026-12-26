@@ -44,8 +44,8 @@ jobs:
             @semantic-release/exec@8.0.1 \
             @semantic-release/github@13.0.2 \
             @semantic-release/git@12.0.0
-      # Neither step releases when main has commits after the tested ones: their own
-      # run does it. The CLI contains the SDK, so it comes second.
+      # Neither step releases when main has commits after the tested ones: the
+      # next successful run on main does it. The CLI contains the SDK, so it comes second.
       - name: Release the SDK
         working-directory: sdk/go
         run: ../../node_modules/.bin/semantic-release

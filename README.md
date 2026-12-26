@@ -15,7 +15,7 @@ To declare functions, see [cactuskit](https://github.com/qerdinger/cactuskit) in
 
 ## CLI
 
-Download it from the [releases](https://github.com/cactus-platform/saguaro/releases), or build it with Go 1.25 or later:
+Download it from the [releases](https://github.com/cactus-platform/saguaro/releases?q=cli), or build it with Go 1.25 or later:
 
 ```sh
 cd cli && go build -o cactus ./cmd/cactus
@@ -61,6 +61,7 @@ and remarks to stderr. The exit code is 0, 1 when a command fails, and 2 when it
 
 The CLI uses the SDK next to it, so both can change together. semantic-release publishes both from `main`. It reads
 [conventional commits](https://www.conventionalcommits.org) such as `feat(cli): …`: the scope `sdk` releases the SDK and
-the CLI, which contains it, the scope `cli` only the CLI, and the others nothing.
+the CLI, which contains it, the scope `cli` only the CLI, and the others
+nothing. Releases of the CLI are paused until it has the commands of its version manager.
 
 [MIT](LICENSE)
