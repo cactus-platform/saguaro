@@ -252,6 +252,19 @@ func TestFollowGivesUpOnClientErrors(t *testing.T) {
 	}
 }
 
+func TestInvokeByName(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		fmt.Fprint(w, r.Method, " ", r.URL.EscapedPath(), " ", string(b))
+	}))
+	defer srv.Close()
+	var out strings.Builder
+	r, err := (&Client{BaseURL: srv.URL}).InvokeByName(context.Background(), "p 1", "prod", "count", []byte(`{}`), false, &out)
+	if err != nil || r.Status != 200 || out.String() != "POST /call/p%201/prod/count {}" {
+		t.Error(out.String(), err)
+	}
+}
+
 func TestInvoke(t *testing.T) {
 	var method, path, ctype, dbg string
 	var body []byte
