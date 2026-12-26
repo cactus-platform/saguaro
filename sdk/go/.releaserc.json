@@ -1,0 +1,11 @@
+{
+  "branches": ["main"],
+  "tagFormat": "sdk/go/v${version}",
+  "plugins": [
+    ["../../release/scoped-commits.mjs", {"preset": "conventionalcommits", "scopes": ["sdk"]}],
+    "@semantic-release/changelog",
+    ["@semantic-release/exec", {"prepareCmd": "../../release/prepare.sh sdk ${nextRelease.version}"}],
+    "@semantic-release/github",
+    ["@semantic-release/git", {"assets": ["CHANGELOG.md", "version.go"], "message": "chore(release): sdk ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"}]
+  ]
+}

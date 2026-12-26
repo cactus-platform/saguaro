@@ -1,10 +1,28 @@
 #!/usr/bin/env bash
-# Builds the archives of a release, and their checksums, in cli/dist.
-# Usage: cli/scripts/build-release.sh <version>
+# Prepares the files of a release.
+# Usage: release/prepare.sh sdk <version>   writes the version into the source
+#        release/prepare.sh cli <version>   builds the archives, and their checksums, in cli/dist
 set -euo pipefail
 
-VERSION="${1:?usage: build-release.sh <version>}"
+usage() { echo "usage: prepare.sh sdk|cli <version>" >&2; exit 2; }
+[ $# = 2 ] || usage
+PART="$1" VERSION="$2"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+case "$PART" in
+sdk)
+  # Go wants another module path from 2.0.0 on: such a tag could not be used.
+  case "$VERSION" in 0.* | 1.*) ;; *) echo "sdk $VERSION needs the module path sdk/go/v${VERSION%%.*}" >&2; exit 1 ;; esac
+  FILE=sdk/go/version.go
+  sed "s/^const Version = .*/const Version = \"$VERSION\"/" "$FILE" >"$FILE.new"
+  mv "$FILE.new" "$FILE"
+  grep -q "\"$VERSION\"" "$FILE"
+  exit
+  ;;
+cli) cd cli ;;
+*) usage ;;
+esac
+
 COMMIT="$(git rev-parse --short=12 HEAD)"
 PKG="github.com/cactus-platform/saguaro/cli/internal/command"
 rm -rf dist && mkdir -p dist

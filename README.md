@@ -59,8 +59,8 @@ and remarks to stderr. The exit code is 0, 1 when a command fails, and 2 when it
 (cd cli && go test ./...)
 ```
 
-The CLI uses the SDK next to it, so both can change together. semantic-release publishes the CLI from `main`: it reads
-[conventional commits](https://www.conventionalcommits.org) with the scope `cli` or `sdk`, such as `feat(cli): …`, and
-ignores the others.
+The CLI uses the SDK next to it, so both can change together. semantic-release publishes both from `main`. It reads
+[conventional commits](https://www.conventionalcommits.org) such as `feat(cli): …`: the scope `sdk` releases the SDK and
+the CLI, which contains it, the scope `cli` only the CLI, and the others nothing.
 
 [MIT](LICENSE)
