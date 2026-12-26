@@ -8,7 +8,7 @@ The ways to work with [Cactus](https://github.com/cactus-platform/cactus), the p
 |---|---|---|
 | **SDK**, the API client that the others are built on | [`sdk/go`](sdk/go) | Go |
 | **CLI**, the `cactus` command line | [`cli`](cli) | ready |
-| **TUI**, a terminal interface | `tui` | planned |
+| **TUI**, a terminal interface | `cactus ui`, in [`cli`](cli) | ready |
 | **Web**, the web platform | `web` | planned |
 
 To declare functions, see [cactuskit](https://github.com/qerdinger/cactuskit) instead.
@@ -57,6 +57,34 @@ remembered in the `.cactus-project` file of the directory, else on the one of `c
 uses the last one. The selected environment only goes with the selected project, and `--env` comes before it.
 `deploy`, `env retire`, `settings`, `limit` and `project delete` never use the selection. It is kept per platform.
 
+### Deployments and stages
+
+```sh
+cactus deployments                           # who deployed what, and how it went; then: deployments show 48
+cactus rollback 41 --env staging             # an earlier deployment again, without building
+cactus deploy --env dev                      # to an environment that cactus.yaml declares
+cactus promote dev                           # dev to the next of its "stages", without building
+cactus function show orders                  # what a call goes through, from the request to the response
+cactus invoke prod orders --by-name          # a function whatever its routes are
+cactus stack                                 # whether the services that Cactus runs on work
+```
+
+These need a platform that knows them. On an older one, they say that it must be upgraded.
+
+### Terminal interface
+
+```sh
+cactus ui                                    # it asks where to go
+cactus ui shop --env staging
+```
+
+The platform and every project on one screen: functions and what a call goes through, stages, deployments, the map of who
+calls whom, graphs, traces, logs, access and settings. `?` shows the keys of a page, and `:` runs any action by its name.
+A dialog that changes something shows the command that does the same. Promoting to `prod`, rolling it back, retiring and
+deleting ask for the name first.
+
+It needs 80 x 24 characters. `--no-mouse` leaves the mouse to the terminal, to select text. `NO_COLOR` works.
+
 ### Platforms
 
 `cactus login` keeps one profile per platform; `cactus profile list|use|delete` manages them, and `--profile`
@@ -101,7 +129,10 @@ The CLI uses the SDK next to it, so both can change together. semantic-release p
 the CLI, which contains it, the scope `cli` only the CLI, and the
 others nothing.
 
-To build the CLI: `cd cli && go build ./cmd/cactus`. To change it together with Graft, write a `go.work` file with
-`go 1.26.0`, `use ./cli`, `use ./sdk/go` and `replace github.com/cactus-platform/graft => ../graft`; git ignores it.
+The screens of the TUI are stored in `cli/internal/tui/testdata`. After changing one, run
+`go test ./internal/tui -update` and look at the difference.
+
+To build the CLI: `cd cli && go build ./cmd/cactus`. It needs Go 1.26.8, which Go downloads by itself. To change it together with Graft, write a `go.work` file with
+`go 1.26.8`, `use ./cli`, `use ./sdk/go` and `replace github.com/cactus-platform/graft => ../graft`; git ignores it.
 
 [MIT](LICENSE)
