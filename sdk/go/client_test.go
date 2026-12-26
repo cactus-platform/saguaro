@@ -325,11 +325,12 @@ func TestUploadProgress(t *testing.T) {
 	defer srv.Close()
 	var mu sync.Mutex // the first request may still be read when the second starts
 	var sent, total int64
-	p, err := (&Client{BaseURL: srv.URL}).UploadProgress(context.Background(), "shop", "", bytes.NewReader(make([]byte, 300_000)), func(s, all int64) {
+	up, err := (&Client{BaseURL: srv.URL}).Deploy(context.Background(), Source{Name: "shop", Progress: func(s, all int64) {
 		mu.Lock()
 		defer mu.Unlock()
 		sent, total = s, all
-	})
+	}}, bytes.NewReader(make([]byte, 300_000)))
+	p := up.Project
 	mu.Lock()
 	defer mu.Unlock()
 	if err != nil || p.ID != "p-1" || sent != total || total != length || total < 300_000 {

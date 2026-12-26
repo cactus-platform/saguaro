@@ -57,6 +57,12 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("api answered %d", e.Status)
 }
 
+// NoRoute reports whether the API does not know what was asked for at all, unlike
+// a project that it does not have. It is older than this SDK then.
+func (e *APIError) NoRoute() bool {
+	return e.Code == "" && (e.Status == http.StatusNotFound || e.Status == http.StatusMethodNotAllowed)
+}
+
 type envelope struct {
 	Data  json.RawMessage `json:"data"`
 	Error *struct {
