@@ -46,6 +46,15 @@ func (p Printer) State(s State) string {
 	return string(s)
 }
 
+// List writes rows in aligned columns, without a header.
+func (p Printer) List(rows [][]any) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	p.Terminal = false
+	return p.Table(make([]string, len(rows[0])), rows)
+}
+
 // Table writes rows in aligned columns.
 func (p Printer) Table(header []string, rows [][]any) error {
 	if len(rows) == 0 {

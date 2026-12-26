@@ -1,7 +1,6 @@
 package command
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -277,10 +276,8 @@ func (a *App) projectCmd() *cobra.Command {
 			return err
 		}
 		if !yes {
-			fmt.Fprintf(a.Err, "This deletes %s with its functions, secrets and history, for good.\nType its name to confirm: ", p.Name)
-			typed, _ := wait(ctx, func() (string, error) { return bufio.NewReader(a.In).ReadString('\n') }) // no input is a wrong answer
-			if strings.TrimSpace(typed) != p.Name {
-				return fmt.Errorf("the name does not match: nothing was deleted")
+			if err := a.confirm(ctx, fmt.Sprintf("This deletes %s with its functions, secrets and history, for good.", p.Name), p.Name); err != nil {
+				return err
 			}
 		}
 		if err := cl.DeleteProject(ctx, p.ID, force); err != nil {
