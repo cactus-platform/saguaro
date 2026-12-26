@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/cactus-platform/graft/main/install.
 On Windows, download Graft from its [releases](https://github.com/cactus-platform/graft/releases/latest), put
 `cactus.exe` on your `PATH` and run `cactus update`.
 
-If you have `cactus` 1.0.0, remove that file, since Graft takes its place: your profiles stay.
+If you have `cactus` 1.0.0 in another folder, such as `/usr/local/bin`, remove it there. Your profiles stay.
 
 ```sh
 cactus login --api https://api.example.com   # asks for your token
