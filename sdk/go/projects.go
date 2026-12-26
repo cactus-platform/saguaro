@@ -21,6 +21,12 @@ type Project struct {
 // Upload sends a zip archive. With an empty id a new project named name is
 // created; otherwise a new revision of project id is uploaded.
 func (c *Client) Upload(ctx context.Context, name, id string, archive io.Reader) (Project, error) {
+	return c.UploadProgress(ctx, name, id, archive, nil)
+}
+
+// UploadProgress is Upload that calls progress, when it is not nil, with the
+// bytes sent and their total. After a redirect it starts again from 0.
+func (c *Client) UploadProgress(ctx context.Context, name, id string, archive io.Reader, progress func(sent, total int64)) (Project, error) {
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	if id != "" {
@@ -41,6 +47,12 @@ func (c *Client) Upload(ctx context.Context, name, id string, archive io.Reader)
 		return Project{}, err
 	}
 	req.Header.Set("Content-Type", mw.FormDataContentType())
+	if progress != nil {
+		req.GetBody = func() (io.ReadCloser, error) {
+			return &counted{r: bytes.NewReader(body.Bytes()), total: int64(body.Len()), progress: progress}, nil
+		}
+		req.Body, _ = req.GetBody()
+	}
 	var out struct {
 		Status     string  `json:"status"`
 		Repository Project `json:"repository"`
@@ -54,6 +66,24 @@ func (c *Client) Upload(ctx context.Context, name, id string, archive io.Reader)
 	}
 	return p, nil
 }
+
+// counted tells how much of a request was read, to be sent.
+type counted struct {
+	r           *bytes.Reader
+	sent, total int64
+	progress    func(sent, total int64)
+}
+
+func (c *counted) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	if n > 0 {
+		c.sent += int64(n)
+		c.progress(c.sent, c.total)
+	}
+	return n, err
+}
+
+func (c *counted) Close() error { return nil }
 
 func projectPath(id string) string { return "/repositories/" + url.PathEscape(id) }
 

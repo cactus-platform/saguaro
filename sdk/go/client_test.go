@@ -6,11 +6,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -302,5 +304,35 @@ func TestEnvironmentAndBinding(t *testing.T) {
 	b, err := c.Binding(context.Background(), "p-1")
 	if err != nil || b.String() != "github:acme/shop" || asked != "/api/v1/bindings/p-1" {
 		t.Fatalf("%+v %v %s", b, err, asked)
+	}
+}
+
+func TestUploadProgress(t *testing.T) {
+	var length int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/moved" {
+			http.Redirect(w, r, "/moved", http.StatusTemporaryRedirect)
+			return
+		}
+		length = r.ContentLength
+		if f, _, err := r.FormFile("platform.cactus.repository.source"); err != nil {
+			t.Error(err)
+		} else if b, _ := io.ReadAll(f); len(b) != 300_000 {
+			t.Errorf("%d bytes arrived", len(b))
+		}
+		fmt.Fprint(w, wrap(map[string]any{"status": "pending", "repository": map[string]any{"id": "p-1"}}))
+	}))
+	defer srv.Close()
+	var mu sync.Mutex // the first request may still be read when the second starts
+	var sent, total int64
+	p, err := (&Client{BaseURL: srv.URL}).UploadProgress(context.Background(), "shop", "", bytes.NewReader(make([]byte, 300_000)), func(s, all int64) {
+		mu.Lock()
+		defer mu.Unlock()
+		sent, total = s, all
+	})
+	mu.Lock()
+	defer mu.Unlock()
+	if err != nil || p.ID != "p-1" || sent != total || total != length || total < 300_000 {
+		t.Fatalf("%+v %v: sent %d of %d, the API got %d", p, err, sent, total, length)
 	}
 }
