@@ -204,7 +204,7 @@ func TestDeploy(t *testing.T) {
 	d.keys("e", "down", "enter")
 	d.has("environment  dev")
 	d.keys("enter")
-	d.has("--env dev")
+	d.has("in dev when", "--env") // a long directory may wrap the command anywhere
 	d.keys("enter") // No is the first choice
 	if f.changes() != "" {
 		t.Error(f.changes())
