@@ -41,6 +41,22 @@ file, written like `.gitignore`, names what else to leave out, and its line `!.e
 
 `cactus --help` lists every command, and `cactus completion --help` tells how to complete them with Tab.
 
+### One place for everything
+
+```sh
+cactus project use shop --env staging        # the project to work on, from any directory
+cactus overview                              # the platform on one page
+cactus overview shop                         # one project: build, environments, traffic, settings
+cactus environment list                      # also: show, retire
+cactus status --fetch                        # the build, and the Git state of this directory
+cactus env import .env --env staging         # and: cactus env diff staging prod
+```
+
+A command works on the project of `--project`, which takes a name or an id, else on the one that the first deploy
+remembered in the `.cactus-project` file of the directory, else on the one of `cactus project use`. It says so when it
+uses the last one. The selected environment only goes with the selected project, and `--env` comes before it.
+`deploy`, `env retire`, `settings`, `limit` and `project delete` never use the selection. It is kept per platform.
+
 ### Platforms
 
 `cactus login` keeps one profile per platform; `cactus profile list|use|delete` manages them, and `--profile`
@@ -54,8 +70,8 @@ or `$CACTUS_PROFILE` chooses one for a command. What comes first wins:
 The token of a profile is only sent to the platform of that profile. Tokens are kept as plain text in
 `~/.config/cactus/config.json` (or below `$XDG_CONFIG_HOME`), which only you can read.
 
-`.cactus-project` holds the project id of a directory. An id belongs to one platform: give `--project` when you
-use another.
+`.cactus-project` holds the project id of a directory, which belongs to one platform: give `--project` when you use
+another.
 
 ### Versions
 
