@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/cactus-platform/saguaro/cli/internal/gitstate"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	"github.com/cactus-platform/saguaro/cli/internal/selection"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
@@ -74,7 +75,8 @@ type projectPage struct {
 	Environments []environmentLine `json:"environments"`
 	LastHour     *traffic          `json:"last_hour"`
 	Limit        *cactus.Limit     `json:"limit"`
-	Settings     []cactus.Setting  `json:"settings"` // those of this project
+	Settings     []cactus.Setting  `json:"settings"`      // those of this project
+	Git          *gitstate.State   `json:"git,omitempty"` // when the directory has this project
 	Problems     map[string]string `json:"problems,omitempty"`
 }
 
@@ -84,6 +86,8 @@ func count[T any](list []T, err error) (*int, error) {
 }
 
 func point[T any](v T, err error) (*T, error) { return &v, err }
+
+const notBound = "not bound to a Git repository"
 
 func (a *App) readPlatform(ctx context.Context, cl *cactus.Client) (*platformPage, error) {
 	p := &platformPage{API: cl.BaseURL}
@@ -125,10 +129,9 @@ func (a *App) readProject(ctx context.Context, cl *cactus.Client, id string) (*p
 	p := &projectPage{Project: project}
 	var g gather
 	section(&g, "binding", &p.Binding, func() (*cactus.Remote, error) {
-		b, err := point(cl.Binding(ctx, id))
-		var api *cactus.APIError
-		if errors.As(err, &api) && api.Status == 404 {
-			err = errors.New("not bound to a Git repository")
+		b, err := readBinding(ctx, cl, id)
+		if b == nil && err == nil {
+			err = errors.New(notBound)
 		}
 		return b, err
 	})
@@ -155,6 +158,9 @@ func (a *App) readProject(ctx context.Context, cl *cactus.Client, id string) (*p
 		all, err := cl.Settings(ctx, id)
 		return slices.DeleteFunc(append([]cactus.Setting{}, all...), func(s cactus.Setting) bool { return s.From == "default" || s.From == "platform" }), err
 	})
+	if readProject(".") == id {
+		p.Git = gitstate.Read(ctx, ".")
+	}
 	g.wait()
 	for i := range p.Environments {
 		if e := &p.Environments[i]; kind(e.Kind) == "environment" { // the others borrow theirs
@@ -184,7 +190,13 @@ func (a *App) overviewCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return a.show(p, func(out output.Printer) error { return p.print(out) })
+			if err := a.show(p, func(out output.Printer) error { return p.print(out) }); err != nil {
+				return err
+			}
+			if p.Binding != nil || p.Problems["binding"] == notBound {
+				a.checkBinding(p.Git, p.Binding)
+			}
+			return nil
 		}),
 	})
 }
@@ -274,7 +286,10 @@ func (p *projectPage) print(out output.Printer) error {
 	if err := block(out, "Environments", rows, p.Problems["environments"]); err != nil {
 		return err
 	}
-	return block(out, "Settings of the project", settingRows(p.Settings), p.Problems["settings"])
+	if err := block(out, "Settings of the project", settingRows(p.Settings), p.Problems["settings"]); err != nil || p.Git == nil {
+		return err
+	}
+	return gitBlock(out, p.Git)
 }
 
 func settingRows(list []cactus.Setting) (rows [][]any) {

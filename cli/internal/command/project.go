@@ -3,6 +3,7 @@ package command
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/cactus-platform/saguaro/cli/internal/gitstate"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
@@ -77,6 +79,7 @@ written like .gitignore; the line !.env sends that file anyway.`,
 			return err
 		}
 		a.tellSecrets(left)
+		a.warnUnsaved(gitstate.Read(ctx, abs))
 		fmt.Fprintf(a.Out, "uploading %s (%d bytes)\n", dir, len(archive))
 		p, err := cl.Upload(ctx, name, id, bytes.NewReader(archive))
 		if err != nil {
@@ -168,8 +171,16 @@ func (a *App) dryRun(pos []string) error {
 
 func (a *App) statusCmd() *cobra.Command {
 	var id string
-	c := &cobra.Command{Use: "status", Short: "Show the build status of the project", Args: args(0, 0)}
+	var fetch bool
+	c := &cobra.Command{
+		Use: "status", Short: "Show the build status of the project, and the Git state of the directory", Args: args(0, 0),
+		Long: `Show the build status of the project, and the Git state of the directory.
+
+The Git state is shown in a terminal and with --json. It does not use the network
+unless --fetch is given, which runs git fetch and changes no files.`,
+	}
 	projectFlag(c, &id)
+	c.Flags().BoolVar(&fetch, "fetch", false, "run git fetch first, to know what others pushed")
 	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
 		id, err := a.target(ctx, cl, id, nil)
 		if err != nil {
@@ -179,7 +190,37 @@ func (a *App) statusCmd() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		return a.show(p, func(out output.Printer) error { return projects(out, p) })
+		var git *gitstate.State
+		if a.Terminal || a.json || fetch {
+			git = gitstate.Read(ctx, ".")
+		}
+		if fetch {
+			switch {
+			case git == nil:
+				return errors.New("this directory is not in a Git repository")
+			case git.Remote == nil:
+				return errors.New("it is not clear which remote to fetch: set an upstream for the branch")
+			}
+			if err := gitstate.Fetch(ctx, ".", *git.Remote); err != nil {
+				return fmt.Errorf("git fetch: %w", err)
+			}
+			git = gitstate.Read(ctx, ".")
+		}
+		err = a.show(struct {
+			cactus.Project
+			Git *gitstate.State `json:"git,omitempty"`
+		}{p, git}, func(out output.Printer) error {
+			if err := projects(out, p); err != nil || git == nil || !out.Terminal {
+				return err
+			}
+			return gitBlock(out, git)
+		})
+		if err == nil && git != nil && a.Terminal && readProject(".") == id {
+			if b, err := readBinding(ctx, cl, id); err == nil {
+				a.checkBinding(git, b)
+			}
+		}
+		return err
 	})
 	return a.asJSON(c)
 }
