@@ -162,6 +162,7 @@ options --api and --token, then $CACTUS_API and $CACTUS_TOKEN, come before it.`,
 	add("admin", a.tokenCmd(), a.userCmd(), a.groupCmd(), a.roleCmd(), a.limitCmd(), a.accessCmd(), a.settingsCmd())
 	add("versions", a.versionCmd())
 	add("versions", a.graftCmds()...)
+	a.addCompletion(root)
 	return parent(root)
 }
 

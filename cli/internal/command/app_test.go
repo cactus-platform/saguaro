@@ -36,6 +36,8 @@ func newFixture(t *testing.T) *fixture {
 			env(map[string]any{"status": "pending", "repository": map[string]any{"id": "p-1", "name": "shop"}})
 		case r.Method == "GET" && r.URL.Path == "/api/v1/repositories/":
 			env([]map[string]any{{"id": "p-1", "name": "shop", "status": "ready"}})
+		case r.URL.Path == "/api/v1/repositories/p-1/environments":
+			env([]map[string]any{{"name": "prod"}, {"name": "staging"}})
 		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/v1/repositories/"):
 			f.statuses++
 			env(map[string]any{"id": "p-1", "name": "shop", "status": "ready"})
@@ -54,6 +56,10 @@ func newFixture(t *testing.T) *fixture {
 			w.WriteHeader(204)
 		case r.Method == "GET" && r.URL.Path == "/api/v1/env/p-1/prod":
 			env(map[string]any{"environment": "prod", "names": []string{"API_KEY", "DB_URL"}})
+		case r.Method == "GET" && r.URL.Path == "/api/v1/env/p-1/staging":
+			env(map[string]any{"environment": "staging", "names": []string{"API_KEY", "NEW"}})
+		case r.Method == "PUT" && strings.HasSuffix(r.URL.Path, "/REFUSED"):
+			w.WriteHeader(502)
 		case r.Method == "PUT" && strings.HasPrefix(r.URL.Path, "/api/v1/env/p-1/"):
 			var in map[string]string
 			json.NewDecoder(r.Body).Decode(&in)
@@ -266,6 +272,70 @@ func TestEnvCommands(t *testing.T) {
 		if code, _, _ := f.run(t, "", bad...); code != 2 {
 			t.Errorf("%v: %d", bad, code)
 		}
+	}
+}
+
+func TestEnvImportAndDiff(t *testing.T) {
+	f := newFixture(t)
+	file := filepath.Join(t.TempDir(), ".env")
+	at := func(text string) { os.WriteFile(file, []byte(text), 0o600) }
+
+	at("A=hunter2\nB='two words'\n")
+	code, out, errb := f.run(t, "n\n", "env", "import", file, "--project", "p-1")
+	if code != 1 || len(f.envSet) != 0 || !strings.Contains(errb, "A, B") {
+		t.Fatalf("a no: %d %v %s", code, f.envSet, errb)
+	}
+	said := out + errb
+	code, out, errb = f.run(t, "y\n", "env", "import", file, "--project", "p-1")
+	if code != 0 || strings.Join(f.envSet, ",") != "prod/A=hunter2,prod/B=two words" || !strings.Contains(out, "2 variables set in prod") {
+		t.Fatalf("a yes: %d %v %s", code, f.envSet, errb)
+	}
+	said += out + errb
+
+	f.envSet = nil
+	at("A=hunter2\nCACTUS_X=1\nb-c=2\nD=\n")
+	code, out, errb = f.run(t, "", "env", "import", file, "--project", "p-1", "--yes")
+	if code != 1 || len(f.envSet) != 0 || !strings.Contains(errb, "CACTUS_X is reserved") || !strings.Contains(errb, `"b-c"`) || !strings.Contains(errb, "D has no value") {
+		t.Fatalf("refused before the first is sent: %d %v %s", code, f.envSet, errb)
+	}
+	said += out + errb
+	at("A=hunter2\nREFUSED=hunter2\nC=hunter2\n")
+	code, out, errb = f.run(t, "", "env", "import", file, "--project", "p-1", "--yes")
+	if code != 1 || !strings.Contains(errb, "(set: A; not set: REFUSED, C)") {
+		t.Fatalf("%d %s", code, errb)
+	}
+	if said += out + errb; strings.Contains(said, "hunter2") {
+		t.Fatalf("a value is shown: %s", said)
+	}
+
+	code, out, errb = f.run(t, "", "env", "diff", "prod", "staging", "--project", "p-1")
+	if code != 0 || out != "DB_URL  missing in staging\nNEW     missing in prod\n" || !strings.Contains(errb, "1 names are in both") {
+		t.Fatalf("%d %q %q", code, out, errb)
+	}
+}
+
+func TestCompletion(t *testing.T) {
+	f := newFixture(t)
+	for args, want := range map[string]string{
+		"overview s":                       "shop\n",
+		"status --project ":                "shop\n",
+		"env unset --project shop D":       "DB_URL\n",
+		"environment show --project shop ": "prod\nstaging\n",
+		"logs --project shop --env st":     "staging\n",
+		"environment show --project nope ": "",
+		"overview shop ":                   "",
+	} {
+		typed := strings.Split(args, " ")
+		_, out, errb := f.run(t, "", append([]string{"__complete"}, typed...)...)
+		if got, _, _ := strings.Cut(out, ":"); got != want || strings.Contains(errb, "using") {
+			t.Errorf("%q: %q %q", args, out, errb)
+		}
+	}
+	srv := f.srv.URL
+	f.srv.Close()
+	f.srv.URL = srv
+	if _, out, errb := f.run(t, "", "__complete", "overview", ""); !strings.HasPrefix(out, ":") || strings.Contains(errb, "refused") {
+		t.Errorf("an error is shown: %q %q", out, errb)
 	}
 }
 
