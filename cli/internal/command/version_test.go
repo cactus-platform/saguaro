@@ -55,6 +55,12 @@ func TestVersionWithoutAnAnswer(t *testing.T) {
 	if code, out, _ := s.run("", "version"); code != 0 || !strings.Contains(out, "platform at "+old.URL+" does not tell its version\n") || !strings.Contains(out, "graft is not used") {
 		t.Fatalf("%d %s", code, out)
 	}
+	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "<html>") }))
+	defer page.Close()
+	s.env["CACTUS_API"] = page.URL
+	if code, out, _ := s.run("", "version"); code != 0 || !strings.Contains(out, "does not tell its version\n") {
+		t.Fatalf("%d %s", code, out)
+	}
 	s.env["CACTUS_API"] = slow.URL
 	start := time.Now()
 	if code, out, _ := s.run("", "version"); code != 0 || !strings.Contains(out, "platform at "+slow.URL+" does not answer\n") {

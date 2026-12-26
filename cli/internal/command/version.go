@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"runtime"
 	"runtime/debug"
 	"time"
@@ -71,8 +72,8 @@ func (p platformInfo) String() string {
 	return s
 }
 
-// platformInfo asks the platform in use. It gets 2 seconds, and no token.
-func (a *App) platformInfo(ctx context.Context) platformInfo {
+// askPlatform asks the platform in use. It gets 2 seconds, and no token.
+func (a *App) askPlatform(ctx context.Context) platformInfo {
 	cl, err := a.client()
 	if err != nil {
 		return platformInfo{Problem: err.Error()}
@@ -82,12 +83,12 @@ func (a *App) platformInfo(ctx context.Context) platformInfo {
 	defer cancel()
 	p, err := cl.Platform(ctx)
 	info := platformInfo{API: cl.BaseURL, Version: p.Version, Recommended: p.CLI.Recommended}
-	var answer *cactus.APIError
+	var unreachable *url.Error
 	switch {
-	case errors.As(err, &answer) || err == nil && p.Version == "":
-		info.Problem = "does not tell its version"
-	case err != nil:
+	case errors.As(err, &unreachable) || errors.Is(err, context.DeadlineExceeded):
 		info.Problem = "does not answer"
+	case err != nil || p.Version == "":
+		info.Problem = "does not tell its version"
 	}
 	return info
 }
@@ -96,7 +97,7 @@ func (a *App) versionCmd() *cobra.Command {
 	return a.asJSON(&cobra.Command{
 		Use: "version", Short: "Show the version of this program, and of what it works with", Args: args(0, 0),
 		RunE: func(c *cobra.Command, _ []string) error {
-			v := everything{version(), cactus.Version, a.Getenv("CACTUS_GRAFT"), a.platformInfo(c.Context())}
+			v := everything{build: version(), SDK: cactus.Version, Graft: a.Getenv("CACTUS_GRAFT"), Platform: a.askPlatform(c.Context())}
 			return a.show(v, func(p output.Printer) error {
 				graft := "graft " + v.Graft
 				if v.Graft == "" {
@@ -112,7 +113,7 @@ func (a *App) versionCmd() *cobra.Command {
 const graftURL = "https://github.com/cactus-platform/graft"
 
 // graftCmds are for the help and the completion. Graft, which starts this
-// program, answers them itself.
+// program, answers them itself: its commands.go and cmd/cactus have the originals.
 func (a *App) graftCmds() []*cobra.Command {
 	run := func(c *cobra.Command, _ []string) error {
 		if a.Getenv("CACTUS_GRAFT") != "" {

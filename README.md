@@ -76,10 +76,10 @@ and remarks to stderr. The exit code is 0, 1 when a command fails, and 2 when it
 
 The CLI uses the SDK next to it, so both can change together. semantic-release publishes both from `main`. It reads
 [conventional commits](https://www.conventionalcommits.org) such as `feat(cli): …`: the scope `sdk` releases the SDK and
-the CLI, which contains it, the scope `cli` only the CLI, and the others
-nothing.
+the CLI, which contains it, the scope `cli` only the CLI, and the
+others nothing.
 
 To build the CLI: `cd cli && go build ./cmd/cactus`. To change it together with Graft, write a `go.work` file with
-`use ./cli`, `use ./sdk/go` and `replace github.com/cactus-platform/graft => ../graft`; git ignores it.
+`go 1.26.0`, `use ./cli`, `use ./sdk/go` and `replace github.com/cactus-platform/graft => ../graft`; git ignores it.
 
 [MIT](LICENSE)
