@@ -13,24 +13,10 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/cactus-platform/saguaro/cli/internal/gitstate"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
-
-// projectFile remembers the project id of a directory between deployments.
-const projectFile = ".cactus-project"
-
-func readProject(dir string) string {
-	b, err := os.ReadFile(filepath.Join(dir, projectFile))
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(b))
-}
-
-func writeProject(dir, id string) error {
-	return os.WriteFile(filepath.Join(dir, projectFile), []byte(id+"\n"), 0o644)
-}
 
 func projectFlag(c *cobra.Command, p *string) {
 	c.Flags().StringVar(p, "project", "", "id or name of the project (default: the one of the directory, else of cactus project use)")
@@ -62,7 +48,7 @@ written like .gitignore; the line !.env sends that file anyway.`,
 			return err
 		}
 		if id == "" { // never the selected project: a new directory must not overwrite it
-			id = readProject(abs)
+			id = ops.ReadProject(abs)
 			a.remembered = id != ""
 		}
 		if id == "" && name == "" {
@@ -101,7 +87,7 @@ written like .gitignore; the line !.env sends that file anyway.`,
 			return err
 		}
 		p := up.Project
-		if err := writeProject(abs, p.ID); err != nil {
+		if err := ops.WriteProject(abs, p.ID); err != nil {
 			fmt.Fprintf(a.Err, "warning: could not remember the project id: %v\n", err)
 		}
 		fmt.Fprintf(a.Out, "project %s\n", p.ID)
@@ -255,7 +241,7 @@ unless --fetch is given, which runs git fetch and changes no files.`,
 				return err
 			}
 			mine := git
-			if readProject(".") != id {
+			if ops.ReadProject(".") != id {
 				mine = nil
 			}
 			if err := liveBlock(out, envs, mine); err != nil || git == nil {
@@ -263,7 +249,7 @@ unless --fetch is given, which runs git fetch and changes no files.`,
 			}
 			return gitBlock(out, git)
 		})
-		if err == nil && git != nil && a.Terminal && readProject(".") == id {
+		if err == nil && git != nil && a.Terminal && ops.ReadProject(".") == id {
 			if b, err := readBinding(ctx, cl, id); err == nil {
 				a.checkBinding(git, b)
 			}

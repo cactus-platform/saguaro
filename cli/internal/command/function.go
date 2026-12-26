@@ -4,12 +4,12 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/cactus-platform/saguaro/cli/internal/flow"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
@@ -59,7 +59,7 @@ func (a *App) functionCmd() *cobra.Command {
 		}
 		// Best effort: there may be no history, or no right to read it.
 		seen, _ := cl.Map(ctx, cactus.Past{Project: id, Environment: env, Since: "24h"})
-		calls := called(seen, id, env, f.Name)
+		calls := ops.Called(seen, id, env, f.Name)
 		return a.show(struct {
 			cactus.FunctionDetail
 			Calls []string `json:"calls_seen"`
@@ -91,27 +91,4 @@ func (a *App) functionCmd() *cobra.Command {
 	})
 	cmd.AddCommand(options(list), options(show))
 	return cmd
-}
-
-// called names the functions that one was seen to call.
-func called(m cactus.Map, project, env, function string) []string {
-	out := []string{}
-	for _, l := range m.Links {
-		if l.From.Project != project || l.From.Environment != env || l.From.Function != function {
-			continue
-		}
-		name := l.To.Function
-		switch {
-		case l.To.Hidden:
-			name = "another project"
-		case l.To.Project != project:
-			name += " (another project)"
-		case l.To.Environment != env:
-			name += " in " + l.To.Environment
-		}
-		if !slices.Contains(out, name) {
-			out = append(out, name)
-		}
-	}
-	return out
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/cactus-platform/saguaro/cli/internal/gitstate"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
@@ -17,7 +18,7 @@ func gitBlock(out output.Printer, s *gitstate.State) error {
 	rows := [][]any{{"  Branch", cmp.Or(s.Branch, "none, a commit is checked out")}}
 	commit := "none yet"
 	if s.Commit != "" {
-		commit = gitstate.Short(s.Commit) + " " + s.Subject + ", " + when(&s.Time)
+		commit = gitstate.Short(s.Commit) + " " + s.Subject + ", " + ops.When(&s.Time)
 	}
 	rows = append(rows, []any{"  Commit", commit}, []any{"  Changes", changes(s)})
 	remote := "none"
@@ -57,15 +58,15 @@ func serves(e cactus.Environment, git *gitstate.State) string {
 	case d == nil:
 		return "commit not known: deployed before the platform recorded it"
 	case d.Commit == "":
-		return name(*d) + ", commit not known"
+		return ops.Name(*d) + ", commit not known"
 	case git == nil || git.Commit == "":
-		return name(*d)
+		return ops.Name(*d)
 	case d.Commit != git.Commit:
-		return name(*d) + ", not your commit"
+		return ops.Name(*d) + ", not your commit"
 	case d.Dirty:
-		return name(*d) + ", your commit and changes that were not committed"
+		return ops.Name(*d) + ", your commit and changes that were not committed"
 	}
-	return name(*d) + ", your commit"
+	return ops.Name(*d) + ", your commit"
 }
 
 func changes(s *gitstate.State) string {

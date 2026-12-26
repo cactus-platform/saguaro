@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 )
 
 type fixture struct {
@@ -121,7 +123,7 @@ func TestDeployRemembersTheProject(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "project p-1") || !strings.Contains(out, "status: ready") {
 		t.Fatalf("%d\n%s\n%s", code, out, errb)
 	}
-	if readProject(dir) != "p-1" {
+	if ops.ReadProject(dir) != "p-1" {
 		t.Fatal("the project id must be remembered")
 	}
 	if code, _, errb := f.run(t, "", "deploy", dir); code != 0 {

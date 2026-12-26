@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -111,7 +112,7 @@ func newStaged(t *testing.T) *staged {
 	t.Cleanup(srv.Close)
 	s.url = srv.URL
 	t.Chdir(t.TempDir())
-	if err := writeProject(".", shopID); err != nil {
+	if err := ops.WriteProject(".", shopID); err != nil {
 		t.Fatal(err)
 	}
 	return s

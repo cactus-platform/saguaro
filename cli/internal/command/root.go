@@ -14,6 +14,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/cactus-platform/graft/cambium"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 	"github.com/cactus-platform/saguaro/sdk/go/profile"
@@ -111,7 +112,7 @@ func (a *App) hint(e *cactus.APIError) string {
 	case e.Status == 401:
 		return fmt.Sprintf("no valid token for %s: try cactus login", where)
 	case e.Status == 404 && a.remembered:
-		return fmt.Sprintf("the project in %s may be of another platform than %s: choose with --profile or --project", projectFile, where)
+		return fmt.Sprintf("the project in %s may be of another platform than %s: choose with --profile or --project", ops.ProjectFile, where)
 	case e.Status == 404 && a.selected != "":
 		return fmt.Sprintf("the selected project %s may no longer exist on %s: choose with cactus project use, or --project", a.selected, where)
 	}

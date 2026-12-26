@@ -7,22 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
-
-const day = "2006-01-02 15:04"
-
-func when(t *time.Time) string {
-	if t == nil || t.IsZero() {
-		return ""
-	}
-	return t.Local().Format(day)
-}
 
 // kind names what the API calls an environment.
 func kind(k string) string {
@@ -62,7 +53,7 @@ func (a *App) environmentCmd() *cobra.Command {
 				}
 				var rows [][]any
 				for _, e := range envs {
-					rows = append(rows, []any{e.Name, kind(e.Kind), len(e.Functions), when(&e.UpdatedAt), when(e.ExpiresAt)})
+					rows = append(rows, []any{e.Name, kind(e.Kind), len(e.Functions), ops.When(&e.UpdatedAt), ops.When(e.ExpiresAt)})
 				}
 				return out.Table([]string{"NAME", "KIND", "FUNCTIONS", "UPDATED", "EXPIRES"}, rows)
 			})
@@ -83,20 +74,20 @@ func (a *App) environmentCmd() *cobra.Command {
 			}
 			d := detail{Environment: e}
 			if names, err := cl.EnvNames(ctx, id, e.Name); err != nil {
-				d.Problem = "variables: " + why(err)
+				d.Problem = "variables: " + ops.Why(err)
 			} else {
 				d.Variables = append([]string{}, names...)
 			}
 			return a.show(d, func(out output.Printer) error {
-				fmt.Fprintf(out.W, "%s, %s, updated %s", e.Name, kind(e.Kind), when(&e.UpdatedAt))
+				fmt.Fprintf(out.W, "%s, %s, updated %s", e.Name, kind(e.Kind), ops.When(&e.UpdatedAt))
 				if e.ExpiresAt != nil {
-					fmt.Fprintf(out.W, ", expires %s", when(e.ExpiresAt))
+					fmt.Fprintf(out.W, ", expires %s", ops.When(e.ExpiresAt))
 				}
 				if e.Stage > 0 {
 					fmt.Fprintf(out.W, ", stage %d", e.Stage)
 				}
 				if d := e.Deployment; d != nil {
-					fmt.Fprintf(out.W, "\nServes deployment %s", name(*d))
+					fmt.Fprintf(out.W, "\nServes deployment %s", ops.Name(*d))
 					if d.By != "" {
 						fmt.Fprintf(out.W, " by %s", output.Clean(d.By))
 					}
@@ -161,24 +152,4 @@ func (a *App) confirm(ctx context.Context, what, name string) error {
 		return errors.New("the name does not match: nothing was changed")
 	}
 	return nil
-}
-
-// why says in a few words why something could not be read.
-func why(err error) string {
-	var api *cactus.APIError
-	if errors.As(err, &api) {
-		if api.NoRoute() {
-			return "the platform must be upgraded"
-		}
-		switch api.Status {
-		case 403:
-			return "not allowed"
-		case 503:
-			if api.Code == "history_off" {
-				return "this platform keeps no history"
-			}
-			return "not available now"
-		}
-	}
-	return err.Error()
 }

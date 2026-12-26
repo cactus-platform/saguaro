@@ -1,19 +1,22 @@
-package command
+package ops
 
 import (
+	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 )
 
-type variable struct{ Name, Value string }
+// Variable is a name and its value, which must not be shown.
+type Variable struct{ Name, Value string }
 
-// parseEnv reads the usual syntax of .env files: comments, export, and values in
+// ParseEnv reads the usual syntax of .env files: comments, export, and values in
 // quotes, which can span lines. Variables in values are not expanded. When a name
 // comes twice, the last one counts. Errors never hold a value.
-func parseEnv(text string) ([]variable, error) {
+func ParseEnv(text string) ([]Variable, error) {
 	text = strings.ReplaceAll(strings.TrimPrefix(text, "\ufeff"), "\r\n", "\n")
-	var out []variable
+	var out []Variable
 	for line := 1; text != ""; {
 		start := line
 		row, rest, _ := strings.Cut(text, "\n")
@@ -56,8 +59,8 @@ func parseEnv(text string) ([]variable, error) {
 			}
 			value = strings.TrimSpace(value)
 		}
-		out = slices.DeleteFunc(out, func(v variable) bool { return v.Name == name })
-		out = append(out, variable{name, value})
+		out = slices.DeleteFunc(out, func(v Variable) bool { return v.Name == name })
+		out = append(out, Variable{name, value})
 		text = rest
 	}
 	return out, nil
@@ -92,4 +95,30 @@ func unquote(s string) (string, int) {
 		}
 	}
 	return "", -1
+}
+
+// MaxValue is the most bytes that a value can have.
+const MaxValue = 64 << 10
+
+var varName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
+
+// CheckVariables refuses what the API would, before the first one is sent.
+func CheckVariables(vars []Variable) error {
+	var problems []string
+	for _, v := range vars {
+		switch {
+		case !varName.MatchString(v.Name):
+			problems = append(problems, fmt.Sprintf("%q is not a name for a variable", v.Name))
+		case strings.HasPrefix(strings.ToUpper(v.Name), "CACTUS_"):
+			problems = append(problems, v.Name+" is reserved for Cactus")
+		case v.Value == "":
+			problems = append(problems, v.Name+" has no value")
+		case len(v.Value) > MaxValue:
+			problems = append(problems, fmt.Sprintf("the value of %s is longer than %d bytes", v.Name, MaxValue))
+		}
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	return errors.New(strings.Join(problems, ", "))
 }

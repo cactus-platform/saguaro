@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
@@ -94,11 +94,11 @@ and a value in quotes can span lines. Other variables in a value are not replace
 			if err != nil {
 				return err
 			}
-			vars, err := parseEnv(string(b))
+			vars, err := ops.ParseEnv(string(b))
 			if err != nil {
 				return fmt.Errorf("%s: %w", pos[0], err)
 			}
-			if err := checkVariables(vars); err != nil {
+			if err := ops.CheckVariables(vars); err != nil {
 				return fmt.Errorf("%s: %w; nothing was set", pos[0], err)
 			}
 			if len(vars) == 0 {
@@ -181,31 +181,6 @@ and a value in quotes can span lines. Other variables in a value are not replace
 	return cmd
 }
 
-const maxValue = 64 << 10
-
-var varName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
-
-// checkVariables refuses what the API would, before the first one is sent.
-func checkVariables(vars []variable) error {
-	var problems []string
-	for _, v := range vars {
-		switch {
-		case !varName.MatchString(v.Name):
-			problems = append(problems, fmt.Sprintf("%q is not a name for a variable", v.Name))
-		case strings.HasPrefix(strings.ToUpper(v.Name), "CACTUS_"):
-			problems = append(problems, v.Name+" is reserved for Cactus")
-		case v.Value == "":
-			problems = append(problems, v.Name+" has no value")
-		case len(v.Value) > maxValue:
-			problems = append(problems, fmt.Sprintf("the value of %s is longer than %d bytes", v.Name, maxValue))
-		}
-	}
-	if len(problems) == 0 {
-		return nil
-	}
-	return errors.New(strings.Join(problems, ", "))
-}
-
 // agreed reads the answer to a question. No answer is a no.
 func (a *App) agreed(ctx context.Context) bool {
 	typed, _ := wait(ctx, func() (string, error) { return bufio.NewReader(a.In).ReadString('\n') })
@@ -225,10 +200,10 @@ func (a *App) secretValue(ctx context.Context, name string) ([]byte, error) {
 		fmt.Fprintln(a.Err)
 		return []byte(s), err
 	}
-	b, err := io.ReadAll(io.LimitReader(a.In, maxValue+3))
+	b, err := io.ReadAll(io.LimitReader(a.In, ops.MaxValue+3))
 	b = []byte(strings.TrimRight(string(b), "\r\n"))
-	if err == nil && len(b) > maxValue {
-		return nil, fmt.Errorf("the value is longer than %d bytes", maxValue)
+	if err == nil && len(b) > ops.MaxValue {
+		return nil, fmt.Errorf("the value is longer than %d bytes", ops.MaxValue)
 	}
 	return b, err
 }

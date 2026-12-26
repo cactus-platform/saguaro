@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/selection"
 )
 
@@ -111,7 +112,7 @@ func TestSelectedProject(t *testing.T) {
 		t.Errorf("env retire uses the selection: %d %v %s", code, *asked, errs)
 	}
 
-	if err := writeProject(".", billingID); err != nil {
+	if err := ops.WriteProject(".", billingID); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, errs := run(at + "project use shop"); !strings.Contains(errs, "comes first") {
@@ -121,7 +122,7 @@ func TestSelectedProject(t *testing.T) {
 	if _, _, errs := run(at + "calls"); strings.Join(*asked, " ") != "GET /telemetry/calls?limit=20&project="+billingID || errs != "" {
 		t.Errorf("the directory comes first: %v %q", *asked, errs)
 	}
-	os.Remove(projectFile)
+	os.Remove(ops.ProjectFile)
 
 	if code, _, _ := run(at + "project use --clear"); code != 0 {
 		t.Fatal(code)
@@ -140,7 +141,7 @@ func TestDeployIgnoresTheSelection(t *testing.T) {
 	if code, _, errs := run("--api " + api + " deploy --wait=false"); code != 0 || strings.Contains(errs, "using") {
 		t.Fatalf("%d %s", code, errs)
 	}
-	if got := readProject("."); got != shopID {
+	if got := ops.ReadProject("."); got != shopID {
 		t.Fatalf("a new project was expected, not %s", got)
 	}
 }

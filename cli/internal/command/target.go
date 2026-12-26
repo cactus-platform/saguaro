@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	"github.com/cactus-platform/saguaro/cli/internal/selection"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
@@ -67,7 +68,7 @@ func (a *App) here(ctx context.Context, cl *cactus.Client, option string) (strin
 	if option != "" {
 		return resolve(ctx, cl, option)
 	}
-	if id := readProject("."); id != "" {
+	if id := ops.ReadProject("."); id != "" {
 		a.remembered = true
 		return id, nil
 	}
@@ -159,7 +160,7 @@ func (a *App) lookUp(ctx context.Context, cl *cactus.Client, ref string) (cactus
 
 // noteDirectory tells when the project of the directory hides the selected one.
 func (a *App) noteDirectory(s selection.Selection) {
-	if id := readProject("."); id != "" && id != s.ID {
-		fmt.Fprintf(a.Err, "note: in this directory, the project in %s comes first\n", projectFile)
+	if id := ops.ReadProject("."); id != "" && id != s.ID {
+		fmt.Fprintf(a.Err, "note: in this directory, the project in %s comes first\n", ops.ProjectFile)
 	}
 }

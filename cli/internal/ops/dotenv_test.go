@@ -1,4 +1,4 @@
-package command
+package ops
 
 import (
 	"fmt"
@@ -16,7 +16,7 @@ func TestParseEnv(t *testing.T) {
 		{"\ufeffA=1\r\nA=2", `A="2"`},
 		{"A=x=y", `A="x=y"`},
 	} {
-		vars, err := parseEnv(c.text)
+		vars, err := ParseEnv(c.text)
 		var got []string
 		for _, v := range vars {
 			got = append(got, fmt.Sprintf("%s=%q", v.Name, v.Value))
@@ -31,7 +31,7 @@ func TestParseEnv(t *testing.T) {
 		"A='x' hunter2":          "text after the quoted value of A",
 		"export A B=hunter2":     "line 1 is",
 	} {
-		if _, err := parseEnv(text); err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "hunter2") {
+		if _, err := ParseEnv(text); err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "hunter2") {
 			t.Errorf("%q: %v", text, err)
 		}
 	}

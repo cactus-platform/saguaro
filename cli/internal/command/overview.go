@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/cactus-platform/saguaro/cli/internal/gitstate"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	"github.com/cactus-platform/saguaro/cli/internal/selection"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
@@ -37,7 +38,7 @@ func section[T any](g *gather, name string, into *T, read func() (T, error)) {
 		if g.problems == nil {
 			g.problems = map[string]string{}
 		}
-		g.problems[name] = why(err)
+		g.problems[name] = ops.Why(err)
 	})
 }
 
@@ -160,7 +161,7 @@ func (a *App) readProject(ctx context.Context, cl *cactus.Client, id string) (*p
 		all, err := cl.Settings(ctx, id)
 		return slices.DeleteFunc(append([]cactus.Setting{}, all...), func(s cactus.Setting) bool { return s.From == "default" || s.From == "platform" }), err
 	})
-	if readProject(".") == id {
+	if ops.ReadProject(".") == id {
 		p.Git = gitstate.Read(ctx, ".")
 	}
 	g.wait()
@@ -283,7 +284,7 @@ func (p *projectPage) print(out output.Printer) error {
 		} else if s := p.Problems["variables of "+e.Name]; s != "" {
 			variables = "variables: " + s
 		}
-		rows = append(rows, []any{"  " + e.Name, kind(e.Kind), when(&e.UpdatedAt), commitOf(e), variables, cmp.Or(strings.Join(names, ", "), "(no functions)")})
+		rows = append(rows, []any{"  " + e.Name, kind(e.Kind), ops.When(&e.UpdatedAt), commitOf(e), variables, cmp.Or(strings.Join(names, ", "), "(no functions)")})
 	}
 	if err := block(out, "Environments", rows, p.Problems["environments"]); err != nil {
 		return err
@@ -306,7 +307,7 @@ func commitOf(e environmentLine) string {
 	if e.Deployment == nil {
 		return "-"
 	}
-	return name(*e.Deployment)
+	return ops.Name(*e.Deployment)
 }
 
 func settingRows(list []cactus.Setting) (rows [][]any) {

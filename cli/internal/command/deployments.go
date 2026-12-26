@@ -8,39 +8,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
-	"github.com/cactus-platform/saguaro/cli/internal/gitstate"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"github.com/cactus-platform/saguaro/cli/internal/output"
 	cactus "github.com/cactus-platform/saguaro/sdk/go"
 )
-
-// commit names what a deployment was made from.
-func commit(d cactus.Deployment) string {
-	s := gitstate.Short(d.Commit)
-	if d.Dirty {
-		s += " with changes"
-	}
-	return strings.TrimSpace(output.Clean(s))
-}
-
-// name is how people refer to a deployment.
-func name(d cactus.Deployment) string {
-	s := fmt.Sprintf("#%d", d.Number)
-	if c := commit(d); c != "" {
-		s += " (" + c + ")"
-	}
-	return s
-}
-
-func lasted(d cactus.Deployment) string {
-	if d.FinishedAt == nil {
-		return ""
-	}
-	return d.FinishedAt.Sub(d.StartedAt).Round(time.Second).String()
-}
 
 // findDeployment accepts an id, or a number with or without a #.
 func findDeployment(ctx context.Context, cl *cactus.Client, project, ref string) (cactus.Deployment, error) {
@@ -64,8 +38,8 @@ func findDeployment(ctx context.Context, cl *cactus.Client, project, ref string)
 
 func deploymentRows(list []cactus.Deployment) (rows [][]any) {
 	for _, d := range list {
-		rows = append(rows, []any{fmt.Sprintf("#%d", d.Number), cmp.Or(d.Environment, "-"), output.State(d.Status), d.Source, cmp.Or(commit(d), "-"),
-			cmp.Or(output.Clean(d.By), "-"), when(&d.StartedAt), cmp.Or(lasted(d), "-")})
+		rows = append(rows, []any{fmt.Sprintf("#%d", d.Number), cmp.Or(d.Environment, "-"), output.State(d.Status), d.Source, cmp.Or(ops.Commit(d), "-"),
+			cmp.Or(output.Clean(d.By), "-"), ops.When(&d.StartedAt), cmp.Or(ops.Lasted(d), "-")})
 	}
 	return rows
 }
@@ -143,8 +117,8 @@ func printDeployment(out output.Printer, d cactus.DeploymentDetail) error {
 	}
 	add("Ref", d.Ref)
 	add("By", d.By)
-	add("Started", when(&d.StartedAt))
-	add("Took", lasted(d.Deployment))
+	add("Started", ops.When(&d.StartedAt))
+	add("Took", ops.Lasted(d.Deployment))
 	add("Reason", d.Reason)
 	if err := out.List(rows); err != nil {
 		return err
@@ -193,26 +167,11 @@ func (a *App) outcome(d cactus.DeploymentDetail) error {
 	return fmt.Errorf("deployment #%d failed: %s", d.Number, cmp.Or(reason, d.Status))
 }
 
-// earlier returns the deployment that a rollback of e goes to.
-func earlier(ctx context.Context, cl *cactus.Client, project string, e cactus.Environment) (cactus.Deployment, error) {
-	list, err := cl.Deployments(ctx, project, e.Name, 200, 0)
-	if err != nil {
-		return cactus.Deployment{}, err
-	}
-	i := slices.IndexFunc(list, func(d cactus.Deployment) bool {
-		return d.Status == "ready" && (e.Deployment == nil || d.Release != e.Deployment.Release)
-	})
-	if i < 0 {
-		return cactus.Deployment{}, fmt.Errorf("%s has no earlier deployment to go back to", e.Name)
-	}
-	return list[i], nil
-}
-
 func live(e cactus.Environment) string {
 	if e.Deployment == nil {
 		return "a deployment that was not recorded"
 	}
-	return name(*e.Deployment)
+	return ops.Name(*e.Deployment)
 }
 
 func (a *App) rollbackCmd() *cobra.Command {
@@ -243,13 +202,13 @@ not. A rollback is a deployment too: a second one brings back what you left.`,
 		if len(pos) == 1 {
 			to, err = findDeployment(ctx, cl, id, pos[0])
 		} else {
-			to, err = earlier(ctx, cl, id, e)
+			to, err = ops.Earlier(ctx, cl, id, e)
 		}
 		if err != nil {
 			return err
 		}
 		if !yes {
-			what := fmt.Sprintf("This makes %s serve %s from %s again, instead of %s.", env, name(to), when(&to.StartedAt), live(e))
+			what := fmt.Sprintf("This makes %s serve %s from %s again, instead of %s.", env, ops.Name(to), ops.When(&to.StartedAt), live(e))
 			if err := a.confirm(ctx, what, env); err != nil {
 				return err
 			}
@@ -258,7 +217,7 @@ not. A rollback is a deployment too: a second one brings back what you left.`,
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(a.Out, "%s serves %s again, as deployment #%d\n", env, name(to), d.Number)
+		fmt.Fprintf(a.Out, "%s serves %s again, as deployment #%d\n", env, ops.Name(to), d.Number)
 		return nil
 	})
 	return c
@@ -302,7 +261,7 @@ environment. The next stage gets the same code, with variables of its own.`,
 			} else if !errors.As(err, &api) || api.Status != 404 && api.Status != 403 {
 				return err
 			}
-			what := fmt.Sprintf("This makes %s serve %s, as %s does. It serves %s now.", next, name(*from.Deployment), from.Name, now)
+			what := fmt.Sprintf("This makes %s serve %s, as %s does. It serves %s now.", next, ops.Name(*from.Deployment), from.Name, now)
 			if err := a.confirm(ctx, what, next); err != nil {
 				return err
 			}
@@ -311,7 +270,7 @@ environment. The next stage gets the same code, with variables of its own.`,
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(a.Out, "%s serves %s, as deployment #%d\n", next, name(*from.Deployment), d.Number)
+		fmt.Fprintf(a.Out, "%s serves %s, as deployment #%d\n", next, ops.Name(*from.Deployment), d.Number)
 		return nil
 	})
 	return c

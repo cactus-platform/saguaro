@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/cactus-platform/saguaro/cli/internal/ops"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -40,7 +41,7 @@ func TestStatusShowsGit(t *testing.T) {
 		return code, out.String(), errs.String()
 	}
 	t.Chdir(t.TempDir())
-	writeProject(".", shopID)
+	ops.WriteProject(".", shopID)
 
 	if code, out, errs := run(true, "status"); code != 0 || strings.Contains(out, "Git") || errs != "" {
 		t.Fatalf("no repository: %d %s %s", code, out, errs)
@@ -71,7 +72,7 @@ func TestStatusShowsGit(t *testing.T) {
 	if _, _, errs := run(false, "deploy", "--wait=false"); !strings.Contains(errs, "1 untracked and not committed") {
 		t.Errorf("%s", errs)
 	}
-	writeProject(".", shopID) // the answer to the upload has no project
+	ops.WriteProject(".", shopID) // the answer to the upload has no project
 	bound = `{"data":{"provider":"github","owner":"acme","name":"other"}}`
 	if _, _, errs := run(true, "status"); !strings.Contains(errs, "bound to github:acme/other") {
 		t.Errorf("%s", errs)
@@ -83,7 +84,7 @@ func TestStatusShowsGit(t *testing.T) {
 	if _, out, _ := run(false, "overview", shopID); !strings.Contains(out, "\nGit\n") {
 		t.Errorf("%s", out)
 	}
-	os.Remove(projectFile)
+	os.Remove(ops.ProjectFile)
 	if _, out, errs := run(false, "overview", shopID); strings.Contains(out, "\nGit\n") || errs != "" {
 		t.Errorf("another project: %s %s", out, errs)
 	}
