@@ -142,6 +142,7 @@ func (a *App) environmentCmd() *cobra.Command {
 
 // confirm asks to type name before something that cannot be undone.
 func (a *App) confirm(ctx context.Context, what, name string) error {
+	a.progress.Stop()
 	fmt.Fprintf(a.Err, "%s\nType its name to confirm: ", what)
 	typed, _ := wait(ctx, func() (string, error) { return bufio.NewReader(a.In).ReadString('\n') }) // no input is a wrong answer
 	if ctx.Err() != nil {

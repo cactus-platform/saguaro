@@ -25,6 +25,8 @@ type App struct {
 	In       io.Reader
 	Getenv   func(string) string
 	Terminal bool // whether Out is one
+	// Width returns the width of the terminal that Err is. It is nil when Err is not one.
+	Width func() int
 	// ReadSecret reads a line without showing it. It is nil without a terminal.
 	ReadSecret func(context.Context) (string, error)
 
@@ -33,12 +35,21 @@ type App struct {
 
 	used       profile.Connection // by the command
 	remembered bool               // the project comes from the directory
+	progress   *output.Progress   // nil when none is to be shown
 	selected   string             // the name of the selected project, if it is used
 }
 
 // New returns the command line of this process.
 func New() *App {
 	a := &App{Out: os.Stdout, Err: os.Stderr, In: os.Stdin, Getenv: os.Getenv, Terminal: term.IsTerminal(int(os.Stdout.Fd()))}
+	if fd := int(os.Stderr.Fd()); term.IsTerminal(fd) {
+		a.Width = func() int {
+			if w, _, err := term.GetSize(fd); err == nil && w > 0 {
+				return w
+			}
+			return 80
+		}
+	}
 	if fd := int(os.Stdin.Fd()); term.IsTerminal(fd) {
 		a.ReadSecret = func(ctx context.Context) (string, error) {
 			before, err := term.GetState(fd)
@@ -196,11 +207,23 @@ func (a *App) asJSON(c *cobra.Command) *cobra.Command {
 }
 
 func (a *App) printer() output.Printer {
-	color := a.Terminal && a.Getenv("NO_COLOR") == "" && a.Getenv("TERM") != "dumb"
+	return output.Printer{W: a.Out, Terminal: a.Terminal, Color: a.Terminal && a.Getenv("NO_COLOR") == "" && a.codes()}
+}
+
+// codes reports whether the terminal understands escape codes.
+func (a *App) codes() bool {
 	if runtime.GOOS == "windows" && a.Getenv("WT_SESSION") == "" && a.Getenv("TERM") == "" {
-		color = false // the old console shows the codes
+		return false // the old console shows them
 	}
-	return output.Printer{W: a.Out, Terminal: a.Terminal, Color: color}
+	return a.Getenv("TERM") != "dumb"
+}
+
+// showProgress prepares the line that shows what is going on, for a terminal.
+func (a *App) showProgress() {
+	if a.progress == nil && a.Width != nil && !a.json && a.codes() {
+		a.progress = output.NewProgress(a.Err, a.Getenv("NO_COLOR") == "", a.Width)
+		a.Out, a.Err = a.progress.Over(a.Out, a.Terminal), a.progress.Over(a.Err, false)
+	}
 }
 
 // show prints v as JSON if asked to, else with text.
@@ -249,6 +272,9 @@ func (a *App) call(run func(ctx context.Context, cl *cactus.Client, pos []string
 		if err != nil {
 			return err
 		}
+		a.showProgress()
+		a.progress.Start("asking " + cl.BaseURL)
+		defer a.progress.Stop()
 		return run(c.Context(), cl, pos)
 	}
 }

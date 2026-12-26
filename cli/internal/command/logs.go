@@ -35,6 +35,7 @@ func (a *App) logsCmd() *cobra.Command {
 			return err
 		}
 		show := func(l cactus.LogLine) {
+			a.progress.Stop()
 			if a.json {
 				b, _ := json.Marshal(l)
 				fmt.Fprintln(a.Out, string(b))
@@ -55,6 +56,9 @@ func (a *App) logsCmd() *cobra.Command {
 				show(l)
 			}
 			return err
+		}
+		if follow {
+			a.progress.Start("waiting for new lines")
 		}
 		f := cactus.LogFilter{Project: p.Project, Environment: p.Environment, Function: p.Function, Invocation: p.Invocation, Contains: p.Contains, Level: p.Level, Backlog: p.Limit}
 		return cl.Logs(ctx, f, follow, 800*time.Millisecond, show)

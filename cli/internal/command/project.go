@@ -67,6 +67,7 @@ written like .gitignore; the line !.env sends that file anyway.`,
 		if id == "" && name == "" {
 			name = filepath.Base(abs)
 		}
+		a.progress.Start("packing " + dir)
 		files, left, err := cactus.Files(abs)
 		if err != nil {
 			return fmt.Errorf("reading %s: %w", dir, err)
@@ -81,7 +82,8 @@ written like .gitignore; the line !.env sends that file anyway.`,
 		a.tellSecrets(left)
 		a.warnUnsaved(gitstate.Read(ctx, abs))
 		fmt.Fprintf(a.Out, "uploading %s (%d bytes)\n", dir, len(archive))
-		p, err := cl.Upload(ctx, name, id, bytes.NewReader(archive))
+		a.progress.Start("uploading")
+		p, err := cl.UploadProgress(ctx, name, id, bytes.NewReader(archive), a.progress.Bytes)
 		if err != nil {
 			return err
 		}
@@ -94,6 +96,7 @@ written like .gitignore; the line !.env sends that file anyway.`,
 		}
 		return cl.WaitReady(ctx, p.ID, 2*time.Second, func(s string) {
 			fmt.Fprintf(a.Out, "status: %s\n", a.printer().State(output.State(s)))
+			a.progress.Start(s)
 		})
 	})
 	c.RunE = func(c *cobra.Command, pos []string) error {
@@ -201,6 +204,7 @@ unless --fetch is given, which runs git fetch and changes no files.`,
 			case git.Remote == nil:
 				return errors.New("it is not clear which remote to fetch: set an upstream for the branch")
 			}
+			a.progress.Start("git fetch " + git.Remote.Name)
 			if err := gitstate.Fetch(ctx, ".", *git.Remote); err != nil {
 				return fmt.Errorf("git fetch: %w", err)
 			}

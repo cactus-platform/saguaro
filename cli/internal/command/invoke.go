@@ -47,7 +47,8 @@ The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.
 				m = "POST"
 			}
 		}
-		out := &lines{w: a.Out}
+		out := &lines{w: a.Out, stop: a.progress.Stop}
+		a.progress.Start("calling " + pos[0] + "/" + strings.TrimPrefix(path, "/"))
 		r, err := cl.Invoke(ctx, id, pos[0], m, path, payload, debug, out)
 		out.end()
 		if err != nil {
@@ -81,6 +82,7 @@ func (a *App) payload(v string) ([]byte, error) {
 	case v == "":
 		return nil, nil
 	case v == "@-":
+		a.progress.Stop()
 		const most = 1 << 20
 		b, err := io.ReadAll(io.LimitReader(a.In, most+1))
 		if err == nil && len(b) > most {
@@ -96,11 +98,13 @@ func (a *App) payload(v string) ([]byte, error) {
 // lines writes through, and ends a text that has no newline of its own.
 type lines struct {
 	w    io.Writer
+	stop func() // before the first output, which may end in the middle of a line
 	last byte
 }
 
 func (l *lines) Write(p []byte) (int, error) {
 	if len(p) > 0 {
+		l.stop()
 		l.last = p[len(p)-1]
 	}
 	return l.w.Write(p)

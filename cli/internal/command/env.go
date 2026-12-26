@@ -104,6 +104,7 @@ func (a *App) envCmd() *cobra.Command {
 
 // secretValue reads a value from the terminal without showing it, or from stdin.
 func (a *App) secretValue(ctx context.Context, name string) ([]byte, error) {
+	a.progress.Stop()
 	if a.ReadSecret != nil {
 		fmt.Fprintf(a.Err, "Value of %s: ", name)
 		s, err := a.ReadSecret(ctx)
