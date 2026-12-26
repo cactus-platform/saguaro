@@ -123,7 +123,7 @@ func upTo(n int, f completion) completion {
 func (a *App) addCompletion(root *cobra.Command) {
 	_ = root.RegisterFlagCompletionFunc("profile", a.profileNames)
 	arguments := map[string]completion{
-		"overview": upTo(1, a.projectNames()), "project use": upTo(1, a.projectNames()),
+		"overview": upTo(1, a.projectNames()), "ui": upTo(1, a.projectNames()), "project use": upTo(1, a.projectNames()),
 		"project edit": upTo(1, a.projectNames()), "project delete": upTo(1, a.projectNames()),
 		"limit show": upTo(1, a.projectNames()), "limit set": upTo(1, a.projectNames()), "limit reset": upTo(1, a.projectNames()),
 		"environment show": upTo(1, a.environmentNames()), "environment retire": upTo(1, a.environmentNames()),
