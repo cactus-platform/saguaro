@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   no data
+  Dashboard   Functions  [Stages]  Deployments   Map   Metrics   Logs   Settings
+
+ ! Something broke
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (p promote)   (b roll back)   (s set)   (i import)   (u unset)   (x retire)   (enter work here)   : commands   ? help

@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard   Functions  [Stages]  Deployments   Map   Metrics   Logs   Settings
+
+ Nothing is deployed yet: D deploys the directory.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (p promote)   (b roll back)   (s set)   (i import)   (u unset)   (x retire)   (enter work here)   : commands   ? help

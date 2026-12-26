@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard   Functions   Stages   Deployments   Map   Metrics   Logs  [Settings]
+ Values   Git   Limit                                                                                                                   tab
+   KEY                   VALUE  FROM      AT MOST                                   │ deploy.timeout
+ > deploy.timeout        10m    default   -                                         │
+   telemetry.calls_keep  168h   platform  720h                                      │ How long a build may take
+                                                                                    │
+                                                                                    │ value  10m
+                                                                                    │ from   default
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ enter set   m set the maximum   x reset   / filter   : commands   ? help

@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                            ada
+  Dashboard   Functions   Stages   Deployments   Map   Metrics  [Logs]  Settings
+ all lines                                                                                                                        following
+   12:00:00 orders       saved 41
+   12:00:00 orders       wiped
+   12:00:00 orders       failed: no stock
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ space pause   / search   v level   f function   (enter its call)   : commands   ? help

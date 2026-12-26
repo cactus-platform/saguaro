@@ -1,0 +1,24 @@
+ staging-eu                                                       ada   loading
+ [Dashboard]  Projects   Stack   Access   Settings
+
+ loading...
+  ╭─────────────────────────────────────────────────────────────────────────╮
+  │ Where do you want to go?                                                │
+  │ / type to search                                                        │
+  │                                                                         │
+  │ > shop                this directory                                    │
+  │   shop / staging      selected with cactus project use                  │
+  │   billing             where you left off, Logs                          │
+  │   Platform            staging-eu, 2 projects                            │
+  │   Another project...                                                    │
+  │                                                                         │
+  │ enter choose   esc close                                                │
+  ╰─────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+ enter open   : commands   ? help

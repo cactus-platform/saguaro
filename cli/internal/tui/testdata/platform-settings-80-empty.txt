@@ -1,0 +1,24 @@
+ staging-eu                                                       ada   live 0s
+  Dashboard   Projects   Stack   Access  [Settings]
+   KEY                   VALUE  FROM      AT MOST
+ > deploy.timeout        10m    default   -
+   telemetry.calls_keep  168h   platform  720h
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ enter set   m set the maximum   x reset   : commands   ? help

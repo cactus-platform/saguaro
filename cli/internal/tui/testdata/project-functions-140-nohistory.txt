@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard  [Functions]  Stages   Deployments   Map   Metrics   Logs   Settings
+   FUNCTION  CALLS/h  ERR  P95  ROUTES                                              │ orders
+ > orders    -        -    -    GET /orders/{id}                                    │
+   stock     -        -    -    GET /stock/{id}                                     │ routes      GET /orders/{id}
+   users     -        -    -    GET /users/{id}                                     │ visible to  project, web/*
+   web       -        -    -    GET /web/{id}                                       │ resources   256Mi, warm 2, isolated
+                                                                                    │ source      src/orders.py:12
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ enter open   c call   L logs   C calls   e compare stages   / filter   : commands   ? help

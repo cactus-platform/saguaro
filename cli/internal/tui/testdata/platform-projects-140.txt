@@ -1,0 +1,40 @@
+ staging-eu                                                                                                                   ada   live 0s
+  Dashboard  [Projects]  Stack   Access   Settings
+   PROJECT  STATUS  LIVE                CALLS/h  ERR                                │ shop
+ > shop     ready   prod #41 (1111111)  18.2k    .7%                                │ 00000000-0000-4000-8000-000000000001
+   billing  failed  -                   18.2k    .7%                                │
+                                                                                    │ dev
+                                                                                    │   #48 (8888888), 2 functions
+                                                                                    │ staging
+                                                                                    │   #47 (7777777), 2 functions
+                                                                                    │ prod
+                                                                                    │   #41 (1111111), 4 functions
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ enter open   n new   e rename   x delete   : commands   ? help

@@ -1,0 +1,24 @@
+ s╭──────────────────────────────────────────────────────────────────────────╮s
+ 1│ Call orders                                                              │
+  │ It takes id: string, expand: bool (optional).                            │
+ >│                                                                          │
+  │ Route                                                                    │
+  │ > GET /orders/{id}                                                       │
+  │   by its name                                                            │
+  │                                                                          │
+  │ Path, instead of that of the route                                       │
+  │ needed when the route has parts in { }; a query such as orders?a=1 goes  │
+  │ >                                                                        │
+  │                                                                          │
+  │ Body, as JSON                                                            │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │ Take an X-ray?                                                           │
+  │                                                                          │
+  │ the same as: cactus invoke prod orders/{id} --method GET --project shop  │
+  │ enter next or confirm   shift+tab before   esc cancel                    │
+  ╰──────────────────────────────────────────────────────────────────────────╯
+
+ enter open   c call   L logs   C calls   : commands   ? help

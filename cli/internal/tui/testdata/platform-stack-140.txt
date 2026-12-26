@@ -1,0 +1,40 @@
+ staging-eu                                                                                                                   ada   live 0s
+  Dashboard   Projects  [Stack]  Access   Settings
+   SERVICE   STATE       TIME   NEEDED FOR                                          │ api
+ > api       ok          100us  everything                                          │
+   database  ok          1.2ms  everything                                          │ state        ok
+   registry  down        -      deployments                                         │ answered in  100us
+   history   not set up  -      graphs                                              │ needed for   everything
+                                                                                    │ platform     abc
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+                                                                                    │
+ r refresh   : commands   ? help

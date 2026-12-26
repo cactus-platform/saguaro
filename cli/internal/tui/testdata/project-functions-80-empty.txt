@@ -1,0 +1,24 @@
+ staging-eu > shop > prod                                         ada   live 0s
+ 1 [Functions] 3 4 5 6 7 8
+
+ This environment serves no functions: D deploys the directory.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (enter open)   (c call)   (L logs)   (C calls)   : commands   ? help

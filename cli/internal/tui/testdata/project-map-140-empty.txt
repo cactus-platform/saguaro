@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard   Functions   Stages   Deployments  [Map]  Metrics   Logs   Settings
+ last 15m                                                                                  ━ 10 calls a minute or more   ─ fewer   ! errors
+
+ Nothing was called in this time.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ (enter open)   (C calls)   (L logs)   t last 1h   : commands   ? help

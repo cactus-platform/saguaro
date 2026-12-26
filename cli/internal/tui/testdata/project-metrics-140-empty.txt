@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                     ada   live 0s
+  Dashboard   Functions   Stages   Deployments   Map  [Metrics]  Logs   Settings
+ Graphs   Calls                                                                                                                         tab
+ all functions, last 1h
+ Calls in 2m                                   Errors in 2m                                  p95 and p50, slowest function
+
+   no data in this time                          no data in this time                          no data in this time
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Cold starts in 2m                             CPU, % of one core                            Memory
+
+   no data in this time                          no data in this time                          no data in this time
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ - shorter   + longer   f function   : commands   ? help

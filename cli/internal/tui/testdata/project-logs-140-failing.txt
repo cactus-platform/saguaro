@@ -1,0 +1,40 @@
+ staging-eu > shop > prod                                                                                                            ada
+  Dashboard   Functions   Stages   Deployments   Map   Metrics  [Logs]  Settings
+ all lines                                                                                                                        following
+
+ nothing was written yet; new lines appear here
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ space pause   / search   v level   f function   (enter its call)   : commands   ? help

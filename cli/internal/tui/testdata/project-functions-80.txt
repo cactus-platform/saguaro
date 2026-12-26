@@ -1,0 +1,24 @@
+ staging-eu > shop > prod                                         ada   live 0s
+ 1 [Functions] 3 4 5 6 7 8
+   FUNCTION  CALLS/h  ERR  P95    ROUTES
+ > orders    8.1k     .2%  41ms   GET /orders/{id}
+   stock     6k       2%   12ms   GET /stock/{id}
+   users     4.1k     0%   9.0ms  GET /users/{id}
+   web       -        -    -      GET /web/{id}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ enter open   c call   L logs   C calls   : commands   ? help

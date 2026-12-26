@@ -1,0 +1,24 @@
+ staging-eu                                                       ada   live 0s
+  Dashboard  [Projects]  Stack   Access   Settings
+   PROJECT  STATUS  LIVE                CALLS/h  ERR
+ > shop     ready   prod #41 (1111111)  -        -
+   billing  failed  -                   -        -
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ enter open   n new   e rename   x delete   : commands   ? help
