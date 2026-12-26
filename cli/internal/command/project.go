@@ -1,0 +1,266 @@
+package command
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/cactus-platform/saguaro/cli/internal/output"
+	cactus "github.com/cactus-platform/saguaro/sdk/go"
+)
+
+// projectFile remembers the project id of a directory between deployments.
+const projectFile = ".cactus-project"
+
+func readProject(dir string) string {
+	b, err := os.ReadFile(filepath.Join(dir, projectFile))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
+}
+
+func writeProject(dir, id string) error {
+	return os.WriteFile(filepath.Join(dir, projectFile), []byte(id+"\n"), 0o644)
+}
+
+func projectFlag(c *cobra.Command, p *string) {
+	c.Flags().StringVar(p, "project", "", "project id (default: the one remembered in the directory)")
+}
+
+// project returns the project id: the option, else the remembered one.
+func (a *App) project(option string) (string, error) {
+	if option != "" {
+		return option, nil
+	}
+	if id := readProject("."); id != "" {
+		a.remembered = true
+		return id, nil
+	}
+	return "", usageErr("no project: deploy first, or pass --project")
+}
+
+func (a *App) deployCmd() *cobra.Command {
+	var name, id string
+	var follow bool
+	c := &cobra.Command{
+		Use: "deploy [dir]", Short: "Upload a directory and follow its build", Args: args(0, 1),
+		Example: "  cactus deploy\n  cactus deploy ./shop --name shop",
+	}
+	c.Flags().StringVar(&name, "name", "", "name of a new project (default: the directory name)")
+	c.Flags().BoolVar(&follow, "wait", true, "wait for the build to finish")
+	projectFlag(c, &id)
+	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
+		dir := "."
+		if len(pos) == 1 {
+			dir = pos[0]
+		}
+		abs, err := filepath.Abs(dir)
+		if err != nil {
+			return err
+		}
+		if info, err := os.Stat(abs); err != nil {
+			return err
+		} else if !info.IsDir() {
+			return fmt.Errorf("%s is not a directory", dir)
+		}
+		if id == "" {
+			id = readProject(abs)
+			a.remembered = id != ""
+		}
+		if id == "" && name == "" {
+			name = filepath.Base(abs)
+		}
+		archive, err := cactus.ZipDir(abs)
+		if err != nil {
+			return fmt.Errorf("packing %s: %w", dir, err)
+		}
+		fmt.Fprintf(a.Out, "uploading %s (%d bytes)\n", dir, len(archive))
+		p, err := cl.Upload(ctx, name, id, bytes.NewReader(archive))
+		if err != nil {
+			return err
+		}
+		if err := writeProject(abs, p.ID); err != nil {
+			fmt.Fprintf(a.Err, "warning: could not remember the project id: %v\n", err)
+		}
+		fmt.Fprintf(a.Out, "project %s\n", p.ID)
+		if !follow {
+			return nil
+		}
+		return cl.WaitReady(ctx, p.ID, 2*time.Second, func(s string) {
+			fmt.Fprintf(a.Out, "status: %s\n", a.printer().State(output.State(s)))
+		})
+	})
+	return c
+}
+
+func (a *App) statusCmd() *cobra.Command {
+	var id string
+	c := &cobra.Command{Use: "status", Short: "Show the build status of the project", Args: args(0, 0)}
+	projectFlag(c, &id)
+	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
+		id, err := a.project(id)
+		if err != nil {
+			return err
+		}
+		p, err := cl.Status(ctx, id)
+		if err != nil {
+			return err
+		}
+		return a.show(p, func(out output.Printer) error { return projects(out, p) })
+	})
+	return a.asJSON(c)
+}
+
+func projects(out output.Printer, list ...cactus.Project) error {
+	var rows [][]any
+	for _, p := range list {
+		rows = append(rows, []any{p.ID, p.Name, output.State(p.Status)})
+	}
+	return out.Table([]string{"ID", "NAME", "STATUS"}, rows)
+}
+
+func (a *App) listCmd() *cobra.Command {
+	var id string
+	c := &cobra.Command{Use: "list", Short: "Show the environments of the project and their functions", Args: args(0, 0)}
+	projectFlag(c, &id)
+	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
+		id, err := a.project(id)
+		if err != nil {
+			return err
+		}
+		envs, err := cl.Environments(ctx, id)
+		if err != nil {
+			return err
+		}
+		return a.show(envs, func(out output.Printer) error {
+			if len(envs) == 0 {
+				fmt.Fprintln(a.Err, "nothing is deployed yet")
+			}
+			var rows [][]any
+			for _, e := range envs {
+				if len(e.Functions) == 0 {
+					rows = append(rows, []any{e.Name, "(no functions)"})
+				}
+				for _, f := range e.Functions {
+					rows = append(rows, []any{e.Name, f.Name, strings.Join(f.Routes, ", ")})
+				}
+			}
+			return out.Table([]string{"ENVIRONMENT", "FUNCTION", "ROUTES"}, rows)
+		})
+	})
+	return a.asJSON(c)
+}
+
+func (a *App) projectCmd() *cobra.Command {
+	list := a.asJSON(&cobra.Command{
+		Use: "list", Short: "List projects", Args: args(0, 0),
+		RunE: a.call(func(ctx context.Context, cl *cactus.Client, _ []string) error {
+			list, err := cl.ListProjects(ctx)
+			if err != nil {
+				return err
+			}
+			return a.show(list, func(out output.Printer) error { return projects(out, list...) })
+		}),
+	})
+	create := &cobra.Command{
+		Use: "create <name>", Short: "Create a project without code", Args: args(1, 1),
+		RunE: a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
+			p, err := cl.CreateProject(ctx, pos[0])
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(a.Err, "project %s created; deploy to it with: cactus deploy --project %s\n", p.Name, p.ID)
+			fmt.Fprintln(a.Out, p.ID)
+			return nil
+		}),
+	}
+
+	var name string
+	edit := &cobra.Command{Use: "edit <id or name>", Short: "Rename a project", Args: args(1, 1), Example: "  cactus project edit shop --name store"}
+	edit.Flags().StringVar(&name, "name", "", "the new name (required)")
+	edit.RunE = a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
+		if name == "" {
+			return usageErr("--name is required")
+		}
+		p, err := find(ctx, cl, pos[0])
+		if err != nil {
+			return err
+		}
+		if _, err := cl.RenameProject(ctx, p.ID, name); err != nil {
+			return err
+		}
+		fmt.Fprintf(a.Out, "%s renamed to %s\n", p.Name, name)
+		return nil
+	})
+
+	var yes, force bool
+	del := &cobra.Command{Use: "delete <id or name>", Short: "Delete a project with everything it has", Args: args(1, 1)}
+	del.Flags().BoolVar(&yes, "yes", false, "do not ask for confirmation")
+	del.Flags().BoolVar(&force, "force", false, "delete even while a build is running")
+	del.RunE = a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
+		p, err := find(ctx, cl, pos[0])
+		if err != nil {
+			return err
+		}
+		if !yes {
+			fmt.Fprintf(a.Err, "This deletes %s with its functions, secrets and history, for good.\nType its name to confirm: ", p.Name)
+			typed, _ := wait(ctx, func() (string, error) { return bufio.NewReader(a.In).ReadString('\n') }) // no input is a wrong answer
+			if strings.TrimSpace(typed) != p.Name {
+				return fmt.Errorf("the name does not match: nothing was deleted")
+			}
+		}
+		if err := cl.DeleteProject(ctx, p.ID, force); err != nil {
+			return err
+		}
+		fmt.Fprintf(a.Out, "%s deleted\n", p.Name)
+		return nil
+	})
+	return parent(&cobra.Command{Use: "project", Short: "Manage projects"}, list, create, edit, del)
+}
+
+// find returns the project with an id or a name. Both are unique, and a name
+// never looks like an id.
+func find(ctx context.Context, cl *cactus.Client, ref string) (cactus.Project, error) {
+	list, err := cl.ListProjects(ctx)
+	if err != nil {
+		return cactus.Project{}, err
+	}
+	for _, p := range list {
+		if p.ID == ref || p.Name == ref {
+			return p, nil
+		}
+	}
+	return cactus.Project{}, fmt.Errorf("no project %q", ref)
+}
+
+func (a *App) bindCmd() *cobra.Command {
+	var id, provider string
+	c := &cobra.Command{Use: "bind <owner>/<repo>", Short: "Bind the project to a Git repository, so pushes deploy it", Args: args(1, 1)}
+	projectFlag(c, &id)
+	c.Flags().StringVar(&provider, "provider", "github", "git provider")
+	c.RunE = a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
+		owner, repo, ok := strings.Cut(pos[0], "/")
+		if !ok || owner == "" || repo == "" {
+			return usageErr("usage: cactus bind <owner>/<repo>")
+		}
+		id, err := a.project(id)
+		if err != nil {
+			return err
+		}
+		if err := cl.Bind(ctx, id, provider, owner, repo); err != nil {
+			return err
+		}
+		fmt.Fprintf(a.Out, "bound %s to %s:%s/%s\n", id, provider, owner, repo)
+		fmt.Fprintf(a.Out, "store the webhook secret at %s/sync/webhook-secret (and an access token at %s/sync/token) in the secret store, then add a webhook for push and pull request events pointing at %s/api/v1/hooks/%s\n", id, id, strings.TrimRight(cl.BaseURL, "/"), provider)
+		return nil
+	})
+	return c
+}
