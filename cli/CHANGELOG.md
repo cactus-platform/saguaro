@@ -1,3 +1,28 @@
+## [1.3.0](https://github.com/cactus-platform/saguaro/compare/cli%2Fv1.2.0...cli%2Fv1.3.0) (2026-12-27)
+
+### Features
+
+* **cli:** adds cactus ui, a terminal interface over the whole platform ([e3b5aa8](https://github.com/cactus-platform/saguaro/commit/e3b5aa8be7c74b37c230bd15614a18c7401c99d3))
+* **cli:** calls a function by its name with invoke --by-name ([420d61d](https://github.com/cactus-platform/saguaro/commit/420d61ddd04bd944a18d768f5341f686e782d2dd))
+* **cli:** imports and compares variables, and completes names with Tab ([c845884](https://github.com/cactus-platform/saguaro/commit/c845884c71b4da244e316e70a63b398d3388159f))
+* **cli:** lays out what a call of a function goes through ([64b873e](https://github.com/cactus-platform/saguaro/commit/64b873e161bf143fee1fc198d653413ac1975719))
+* **cli:** lists, rolls back and promotes deployments, and shows functions and the stack ([3a73018](https://github.com/cactus-platform/saguaro/commit/3a7301808cc6b09d3cfd327ab6ec5e3250e1bce5))
+* **cli:** manages environments with cactus environment ([c88e9bf](https://github.com/cactus-platform/saguaro/commit/c88e9bf1db9139ead15e66e2e5b3093442d829c4))
+* **cli:** remembers a project with cactus project use, and takes names in --project ([4bd01dd](https://github.com/cactus-platform/saguaro/commit/4bd01dd33185c653ffa67b20193440a9e061bd45))
+* **cli:** remembers where the terminal interface was left ([9f6873f](https://github.com/cactus-platform/saguaro/commit/9f6873f20b5edd997a91488779cf33db519e7a38))
+* **cli:** shows progress while it uploads, builds, reads and fetches ([bce959a](https://github.com/cactus-platform/saguaro/commit/bce959ac288ae5478b1e565feb56f9d229d838e1))
+* **cli:** shows the Git state of the directory in status and overview, and warns in deploy ([611892c](https://github.com/cactus-platform/saguaro/commit/611892c2e1cdc44d58f7651fb87d85f92043edef))
+* **cli:** shows the platform or a project on one page with cactus overview ([c2d1b8d](https://github.com/cactus-platform/saguaro/commit/c2d1b8dba284198de6a88b69e7762e858d190eb4))
+* **sdk:** calls a function by its name ([88f368c](https://github.com/cactus-platform/saguaro/commit/88f368ceaf1bbf70a6b8407c4b5f875ff2a9e972))
+* **sdk:** deploys to an environment, and reads deployments, the stack, functions and the map ([cde5388](https://github.com/cactus-platform/saguaro/commit/cde5388c88250c25edcb138d4ce2f700f7eff014))
+* **sdk:** lists functions with their settings on request ([d6a3e0a](https://github.com/cactus-platform/saguaro/commit/d6a3e0ace50d3cc5212e78789d9475f742490bea))
+* **sdk:** reads one environment, and the Git binding of a project ([72ae801](https://github.com/cactus-platform/saguaro/commit/72ae801f085f5a6a2690b51eede90f8ae17525fd))
+* **sdk:** tells the progress of an upload ([bd9dc27](https://github.com/cactus-platform/saguaro/commit/bd9dc272d018a3657356009cb5d952400199764e))
+
+### Bug Fixes
+
+* **cli:** opens the X-ray of a call from its reply, and refuses to roll back to what is served ([ff1cd86](https://github.com/cactus-platform/saguaro/commit/ff1cd86332f462e1fa90c73cce248ae378ef722e))
+
 ## [1.2.0](https://github.com/cactus-platform/saguaro/compare/cli%2Fv1.1.0...cli%2Fv1.2.0) (2026-12-26)
 
 ### Features
