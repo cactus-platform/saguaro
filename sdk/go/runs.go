@@ -14,7 +14,7 @@ type Run struct {
 	ID          string          `json:"id"`
 	Project     string          `json:"project"`
 	Environment string          `json:"environment"`
-	Kind        string          `json:"kind"` // cron, queue or function
+	Kind        string          `json:"kind"` // cron, queue, function or step
 	Function    string          `json:"function,omitempty"`
 	Queue       string          `json:"queue,omitempty"`
 	ScheduledAt *time.Time      `json:"scheduled_at,omitempty"`
@@ -33,7 +33,27 @@ type Run struct {
 	CreatedAt   time.Time       `json:"created_at"`
 	StartedAt   *time.Time      `json:"started_at,omitempty"`
 	FinishedAt  *time.Time      `json:"finished_at,omitempty"`
-	History     []Attempt       `json:"history,omitempty"` // the newest first; lists do not have it
+	History     []Attempt       `json:"history,omitempty"`  // the newest first; lists do not have it
+	Workflow    string          `json:"workflow,omitempty"` // the Run that this one is a step of
+	Step        string          `json:"step,omitempty"`     // its name there
+	Deadline    *time.Time      `json:"deadline,omitempty"` // of a workflow
+	Steps       []Step          `json:"steps,omitempty"`    // of a workflow, in the order they began; lists do not have them
+}
+
+// Step is one call or wait of a workflow.
+type Step struct {
+	Name       string          `json:"name"`
+	Kind       string          `json:"kind"`  // call, wait or sleep
+	State      string          `json:"state"` // running, succeeded, failed, skipped or canceled
+	Function   string          `json:"function,omitempty"`
+	Event      string          `json:"event,omitempty"`
+	Run        string          `json:"run,omitempty"` // of a call: it has the attempts
+	Result     json.RawMessage `json:"result,omitempty"`
+	ErrorCode  string          `json:"error_code,omitempty"`
+	Error      string          `json:"error,omitempty"`
+	Until      *time.Time      `json:"until,omitempty"` // when a wait ends
+	StartedAt  time.Time       `json:"started_at"`
+	FinishedAt *time.Time      `json:"finished_at,omitempty"`
 }
 
 // Attempt is one try at a Run.
@@ -95,6 +115,16 @@ func (c *Client) StartRun(ctx context.Context, project, environment, function st
 	}
 	out, err := ask[started](ctx, c, http.MethodPost, runsPath(project), in)
 	return out.ID, err
+}
+
+// SendEvent gives an event to a workflow, for the step that waits for it now or later.
+// data is any JSON, or empty for null.
+func (c *Client) SendEvent(ctx context.Context, project, id, event string, data json.RawMessage) error {
+	if len(data) == 0 {
+		data = json.RawMessage("null")
+	}
+	_, err := ask[started](ctx, c, http.MethodPost, runsPath(project)+"/"+url.PathEscape(id)+"/events/"+url.PathEscape(event), data)
+	return err
 }
 
 // CancelRun ends a Run. One that is running is stopped soon after.

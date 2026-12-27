@@ -44,6 +44,7 @@ const (
 	Handler     = "HANDLER"
 	Response    = "RESPONSE"
 	Session     = "SESSION"
+	Steps       = "STEPS"
 	Runs        = "RUNS"
 )
 
@@ -79,6 +80,15 @@ func Of(f cactus.FunctionDetail, calls []string) []Step {
 			access.Warn = true
 			access.Lines = append(access.Lines, "anyone may call this")
 		}
+	}
+
+	if f.Workflow != nil && !f.Workflow.Code {
+		steps := []Step{entry, access, {Name: Steps, Lines: plan(f.Workflow.Steps), Doc: docs + "workflows.md",
+			About: "Cactus goes through the steps itself: every call is a run of its own, and nothing waits in an instance. A request gets the id of the run."}}
+		if len(f.OnSuccess)+len(f.OnError) > 0 {
+			steps = append(steps, Step{Name: Runs, Lines: destinations(f), Doc: docs + "runs.md", About: "Where the result of the whole workflow goes."})
+		}
+		return steps
 	}
 
 	cache := Step{Name: Cache, Lines: []string{"off"}, Off: f.Cache == "", Doc: docs + "cache.md", Stages: []string{"cache"},
@@ -177,6 +187,36 @@ func ends(f cactus.FunctionDetail) []string {
 	if n := *f.Retries; n > 0 {
 		lines = []string{fmt.Sprintf("tried again %d times after an error", n)}
 	}
+	return append(lines, destinations(f)...)
+}
+
+// plan draws the steps of a workflow.
+func plan(steps []cactus.WorkflowStep) (lines []string) {
+	for _, s := range steps {
+		line := s.Name + ": "
+		if s.WaitFor != nil {
+			line += "wait for " + s.WaitFor.Event
+			if s.WaitFor.Timeout != "" {
+				line += ", " + s.WaitFor.Timeout + " at most"
+			}
+		} else {
+			line += "call " + s.Call
+		}
+		if len(s.After) > 0 {
+			line += ", after " + strings.Join(s.After, ", ")
+		}
+		if s.If != "" {
+			line += ", if " + s.If
+		}
+		if s.OnError != "" {
+			line += ", on error " + s.OnError
+		}
+		lines = append(lines, line)
+	}
+	return lines
+}
+
+func destinations(f cactus.FunctionDetail) (lines []string) {
 	for _, d := range []struct {
 		name string
 		to   []cactus.Entry

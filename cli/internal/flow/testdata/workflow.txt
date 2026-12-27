@@ -1,0 +1,9 @@
+  ENTRYPOINT     POST /order
+     |
+  ACCESS         visibility: project                             else 404
+     |
+  STEPS          charge: call charge
+                 ship: call ship, after charge, if input.amount > 1000, o…
+                 refund: call refund
+     |
+  RUNS           on error: queue alerts

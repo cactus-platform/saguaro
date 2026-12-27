@@ -21,7 +21,7 @@ var runStates = []string{"waiting", "running", "succeeded", "failed", "canceled"
 func (a *App) runsCmd() *cobra.Command {
 	var id string
 	var q cactus.RunQuery
-	c := &cobra.Command{Use: "runs", Short: "List what schedules and queues started, newest first",
+	c := &cobra.Command{Use: "runs", Short: "List what schedules, queues and workflows run, newest first",
 		Example: "  cactus runs --state failed\n  cactus runs show 0198c5a0-7f1e-7000-8000-000000000001\n  cactus runs start clean --env staging"}
 	c.PersistentFlags().StringVar(&id, "project", "", "id or name of the project (default: the one of the directory, else of cactus project use)")
 	c.Flags().StringVar(&q.Environment, "env", "", "only of this environment")
@@ -56,7 +56,7 @@ func (a *App) runsCmd() *cobra.Command {
 			return out.Table([]string{"RUN", "ENVIRONMENT", "FUNCTION", "STARTED BY", "STATE", "ATTEMPTS", "CREATED", "ERROR"}, rows)
 		})
 	})
-	show := a.asJSON(&cobra.Command{Use: "show <id>", Short: "Show one with its input, result and attempts", Args: args(1, 1),
+	show := a.asJSON(&cobra.Command{Use: "show <id>", Short: "Show one with its input, result, steps and attempts", Args: args(1, 1),
 		RunE: a.oneRun(&id, func(ctx context.Context, cl *cactus.Client, project, run string) error {
 			r, err := cl.Run(ctx, project, run)
 			if err != nil {
@@ -81,7 +81,27 @@ func (a *App) runsCmd() *cobra.Command {
 			fmt.Fprintln(a.Out, next)
 			return nil
 		})}
-	c.AddCommand(show, cancel, restart, a.runsStartCmd(&id))
+	var data string
+	send := &cobra.Command{Use: "send <id> <event>", Short: "Send an event to a workflow, which waits for it or will", Args: args(2, 2),
+		Example: "  cactus runs send 0198c5a0-7f1e-7000-8000-000000000001 approval --data '{\"by\": \"ada\"}'",
+		RunE: func(c *cobra.Command, pos []string) error {
+			return a.oneRun(&id, func(ctx context.Context, cl *cactus.Client, project, run string) error {
+				body, err := a.payload(data)
+				if err != nil {
+					return err
+				}
+				if len(body) > 0 && !json.Valid(body) {
+					return usageErr("the data of an event is JSON")
+				}
+				if err := cl.SendEvent(ctx, project, run, pos[1], body); err != nil {
+					return err
+				}
+				fmt.Fprintln(a.Err, "sent")
+				return nil
+			})(c, pos)
+		}}
+	send.Flags().StringVar(&data, "data", "", "what the step that waits gets: JSON, or @file, or @- for stdin")
+	c.AddCommand(show, cancel, restart, send, a.runsStartCmd(&id))
 	c.Args = cobra.ArbitraryArgs
 	c.RunE = func(c *cobra.Command, pos []string) error {
 		if len(pos) > 0 {
@@ -152,8 +172,36 @@ func startedBy(r cactus.Run) string {
 		return "schedule"
 	case "queue":
 		return "queue " + output.Clean(r.Queue)
+	case "step":
+		return "workflow, step " + output.Clean(r.Step)
 	}
 	return "call"
+}
+
+func stepRows(steps []cactus.Step) [][]any {
+	var rows [][]any
+	for _, s := range steps {
+		does := "sleep"
+		switch s.Kind {
+		case "call":
+			does = "call " + s.Function
+		case "wait":
+			does = "wait for " + s.Event
+		}
+		if s.State == "running" && s.Until != nil {
+			does += " until " + ops.When(s.Until)
+		}
+		rows = append(rows, []any{output.Clean(s.Name), output.State(s.State), output.Clean(does), ops.When(&s.StartedAt), lasted(s.StartedAt, s.FinishedAt),
+			cmp.Or(s.Run, "-"), output.Clean(strings.Trim(s.ErrorCode+": "+s.Error, ": "))})
+	}
+	return rows
+}
+
+func lasted(from time.Time, to *time.Time) string {
+	if to == nil {
+		return "-"
+	}
+	return to.Sub(from).Round(time.Millisecond).String()
 }
 
 func printRun(out output.Printer, r cactus.Run) error {
@@ -176,7 +224,14 @@ func printRun(out output.Printer, r cactus.Run) error {
 	if r.FinishedAt != nil {
 		add("Finished", ops.When(r.FinishedAt))
 	}
-	add("After run", r.Parent)
+	if r.Deadline != nil && r.FinishedAt == nil {
+		add("Until", ops.When(r.Deadline))
+	}
+	if r.Workflow != "" {
+		add("Workflow", r.Workflow)
+	} else {
+		add("After run", r.Parent)
+	}
 	if r.ErrorCode != "" {
 		add("Error", r.ErrorCode+": "+r.Error)
 	}
@@ -191,17 +246,19 @@ func printRun(out output.Printer, r cactus.Run) error {
 			fmt.Fprintf(out.W, "\n%s\n%s\n", d.name, indent(string(d.data)))
 		}
 	}
+	if len(r.Steps) > 0 {
+		fmt.Fprintln(out.W, "\nSteps")
+		if err := out.Table([]string{"STEP", "STATE", "DOES", "STARTED", "TOOK", "RUN", "ERROR"}, stepRows(r.Steps)); err != nil {
+			return err
+		}
+	}
 	if len(r.History) == 0 {
 		return nil
 	}
 	fmt.Fprintln(out.W, "\nAttempts")
 	var attempts [][]any
 	for _, t := range r.History {
-		took := "-"
-		if t.FinishedAt != nil {
-			took = t.FinishedAt.Sub(t.StartedAt).Round(time.Millisecond).String()
-		}
-		attempts = append(attempts, []any{t.Number, ops.When(&t.StartedAt), took, cmp.Or(t.Outcome, "running"), cmp.Or(t.Invocation, "-"),
+		attempts = append(attempts, []any{t.Number, ops.When(&t.StartedAt), lasted(t.StartedAt, t.FinishedAt), cmp.Or(t.Outcome, "running"), cmp.Or(t.Invocation, "-"),
 			output.Clean(strings.Trim(t.ErrorCode+": "+t.Error, ": "))})
 	}
 	return out.Table([]string{"ATTEMPT", "STARTED", "TOOK", "OUTCOME", "INVOCATION", "ERROR"}, attempts)

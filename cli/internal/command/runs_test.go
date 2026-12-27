@@ -32,6 +32,7 @@ func TestRunsCommand(t *testing.T) {
 			data = map[string]any{"id": id(2)}
 		default:
 			run["input"] = map[string]any{"to": "ada"}
+			run["steps"] = []any{map[string]any{"name": "approval", "kind": "wait", "event": "ok", "state": "running", "started_at": "2026-01-02T03:04:05Z", "until": "2026-01-05T03:04:05Z"}}
 			run["history"] = []any{map[string]any{"number": 2, "started_at": "2026-01-02T03:04:05Z", "finished_at": "2026-01-02T03:04:06Z", "outcome": "failed", "invocation": "inv-2", "error_code": "handler_error"}}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
@@ -49,6 +50,10 @@ func TestRunsCommand(t *testing.T) {
 		{"runs nothing", 2, "unknown command", ""},
 		{"runs show " + id(1), 0, `{"to":"ada"}`, "GET /" + id(1)},
 		{"runs show " + id(1), 0, "inv-2", "GET /" + id(1)},
+		{"runs show " + id(1), 0, "wait for ok until", "GET /" + id(1)},
+		{"runs send " + id(1) + ` approval --data {"by":1}`, 0, "sent", "POST /" + id(1) + `/events/approval {"by":1}`},
+		{"runs send " + id(1) + " approval", 0, "sent", "POST /" + id(1) + "/events/approval null"},
+		{"runs send " + id(1) + " approval --data {", 2, "", ""},
 		{"runs show 5", 2, "not the id of a run", ""},
 		{"runs restart " + id(1), 0, id(2), "POST /" + id(1) + "/restart"},
 		{"runs cancel " + id(1), 1, "the run is over", "POST /" + id(1) + "/cancel"},
