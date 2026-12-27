@@ -1,3 +1,11 @@
+## [1.2.0](https://github.com/cactus-platform/saguaro/compare/sdk%2Fgo%2Fv1.1.0...sdk%2Fgo%2Fv1.2.0) (2026-12-27)
+
+### Features
+
+* **sdk:** lists, starts, cancels and restarts runs ([2653fca](https://github.com/cactus-platform/saguaro/commit/2653fca5a390df1d4a22c2b35fa7da600a925d80))
+* **sdk:** manages the domains of a project, and tells where an environment answers ([5da946c](https://github.com/cactus-platform/saguaro/commit/5da946c726b32ae1475545cdd29cb53a61591d92))
+* **sdk:** uploads only the files that changed, and rebuilds on request ([af3b72e](https://github.com/cactus-platform/saguaro/commit/af3b72ec49379be3cf25a36de59c9fb5c9f25c3a))
+
 ## [1.1.0](https://github.com/cactus-platform/saguaro/compare/sdk%2Fgo%2Fv1.0.1...sdk%2Fgo%2Fv1.1.0) (2026-12-27)
 
 ### Features
