@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"errors"
@@ -343,7 +342,7 @@ func (p *deployPage) send() tea.Cmd {
 	}
 	cl := p.cl
 	return tea.Batch(p.load(), func() tea.Msg {
-		up, err := cl.Deploy(p.ctx, source, bytes.NewReader(p.archive)) // not that of the page: leaving it does not stop this
+		up, err := cl.DeployChanged(p.ctx, source, p.archive) // not that of the page: leaving it does not stop this
 		return then(func() tea.Cmd {
 			p.have, p.last, p.loading = false, nil, false
 			if p.phase, p.id = building, up.Deployment; err != nil {

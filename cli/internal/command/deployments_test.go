@@ -41,7 +41,7 @@ func newStaged(t *testing.T) *staged {
 			}
 			return e
 		}
-		fresh := strings.Contains(path, "/deployments") || strings.HasSuffix(path, "/promote") || strings.HasSuffix(path, "/rollback") || path == "/stack" || r.Method == "DELETE"
+		fresh := strings.Contains(path, "/deployments") || strings.HasSuffix(path, "/missing-files") || strings.HasSuffix(path, "/promote") || strings.HasSuffix(path, "/rollback") || path == "/stack" || r.Method == "DELETE"
 		var data any
 		switch p := "/repositories/" + shopID; {
 		case s.old && fresh:
@@ -184,6 +184,12 @@ func TestDeployFollowsItsOwnDeployment(t *testing.T) {
 	os.WriteFile("app.py", []byte("x"), 0o644)
 	if code, out, errs := s.run(t, "", false, "deploy", "--env", "dev"); code != 0 || !strings.Contains(out, "status: ready") || s.form["platform.cactus.deployment.environment"][0] != "dev" {
 		t.Errorf("%d %s %s", code, out, errs)
+	}
+	if _, rebuilt := s.form["platform.cactus.deployment.rebuild"]; rebuilt {
+		t.Error("rebuilt without being asked")
+	}
+	if code, _, errs := s.run(t, "", false, "deploy", "--rebuild"); code != 0 || s.form["platform.cactus.deployment.rebuild"][0] != "true" {
+		t.Errorf("%d %s %v", code, errs, s.form)
 	}
 	s.status = "failed"
 	code, _, errs := s.run(t, "", false, "deploy")

@@ -44,6 +44,8 @@ const (
 	Handler     = "HANDLER"
 	Response    = "RESPONSE"
 	Session     = "SESSION"
+	Steps       = "STEPS"
+	Runs        = "RUNS"
 )
 
 const docs = "https://github.com/cactus-platform/cactus/blob/main/docs/"
@@ -61,7 +63,7 @@ func Of(f cactus.FunctionDetail, calls []string) []Step {
 		About: "The ways to call the function. Every function can also be called by its name."}
 	for _, e := range f.Entries {
 		if e.Kind != "http" && e.Kind != "websocket" {
-			entry.Lines = append(entry.Lines, e.Kind)
+			entry.Lines = append(entry.Lines, start(e))
 		}
 	}
 	if len(entry.Lines) == 0 {
@@ -78,6 +80,15 @@ func Of(f cactus.FunctionDetail, calls []string) []Step {
 			access.Warn = true
 			access.Lines = append(access.Lines, "anyone may call this")
 		}
+	}
+
+	if f.Workflow != nil && !f.Workflow.Code {
+		steps := []Step{entry, access, {Name: Steps, Lines: plan(f.Workflow.Steps), Doc: docs + "workflows.md",
+			About: "Cactus goes through the steps itself: every call is a run of its own, and nothing waits in an instance. A request gets the id of the run."}}
+		if len(f.OnSuccess)+len(f.OnError) > 0 {
+			steps = append(steps, Step{Name: Runs, Lines: destinations(f), Doc: docs + "runs.md", About: "Where the result of the whole workflow goes."})
+		}
+		return steps
 	}
 
 	cache := Step{Name: Cache, Lines: []string{"off"}, Off: f.Cache == "", Doc: docs + "cache.md", Stages: []string{"cache"},
@@ -151,7 +162,76 @@ func Of(f cactus.FunctionDetail, calls []string) []Step {
 	if f.Return != "" {
 		response.Lines = []string{f.Return + ", 200 by default"}
 	}
-	return []Step{entry, access, cache, instance, auth, middlewares, handler, response}
+	steps := []Step{entry, access, cache, instance, auth, middlewares, handler, response}
+	if f.Retries != nil {
+		steps = append(steps, Step{Name: Runs, Lines: ends(f), Doc: docs + "runs.md",
+			About: "What happens when a schedule, a queue or a webhook started the function, and nobody waits for the answer. A 429 or 503 only makes it wait."})
+	}
+	return steps
+}
+
+// start tells what a trigger that is no request does.
+func start(e cactus.Entry) string {
+	switch e.Kind {
+	case "cron":
+		return "schedule " + e.Params["schedule"] + ", " + cmp.Or(e.Params["timezone"], "UTC")
+	case "queue":
+		return "queue " + e.Params["name"]
+	case "webhook":
+		return "webhook of " + e.Params["provider"] + ", signed with " + e.Params["secret"]
+	}
+	return e.Kind
+}
+
+// ends draws where the result of a Run goes.
+func ends(f cactus.FunctionDetail) []string {
+	lines := []string{"no retries"}
+	if n := *f.Retries; n > 0 {
+		lines = []string{fmt.Sprintf("tried again %d times after an error", n)}
+	}
+	return append(lines, destinations(f)...)
+}
+
+// plan draws the steps of a workflow.
+func plan(steps []cactus.WorkflowStep) (lines []string) {
+	for _, s := range steps {
+		line := s.Name + ": "
+		if s.WaitFor != nil {
+			line += "wait for " + s.WaitFor.Event
+			if s.WaitFor.Timeout != "" {
+				line += ", " + s.WaitFor.Timeout + " at most"
+			}
+		} else {
+			line += "call " + s.Call
+		}
+		if len(s.After) > 0 {
+			line += ", after " + strings.Join(s.After, ", ")
+		}
+		if s.If != "" {
+			line += ", if " + s.If
+		}
+		if s.OnError != "" {
+			line += ", on error " + s.OnError
+		}
+		lines = append(lines, line)
+	}
+	return lines
+}
+
+func destinations(f cactus.FunctionDetail) (lines []string) {
+	for _, d := range []struct {
+		name string
+		to   []cactus.Entry
+	}{{"on success", f.OnSuccess}, {"on error", f.OnError}} {
+		var names []string
+		for _, e := range d.to {
+			names = append(names, e.Kind+" "+e.Params["name"])
+		}
+		if len(names) > 0 {
+			lines = append(lines, d.name+": "+strings.Join(names, ", "))
+		}
+	}
+	return lines
 }
 
 // chain draws the middlewares in their order, with groups next to each other.

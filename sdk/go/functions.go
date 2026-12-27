@@ -61,6 +61,32 @@ type FunctionDetail struct {
 	MiddlewareGroups [][]string `json:"middleware_groups,omitempty"`
 	Cache            string     `json:"cache,omitempty"`
 	Vary             []string   `json:"vary,omitempty"`
+	// Retries is nil for a function that only starts with a request.
+	Retries   *int    `json:"retries,omitempty"`
+	OnSuccess []Entry `json:"on_success,omitempty"` // where the result of a Run goes
+	OnError   []Entry `json:"on_error,omitempty"`
+	// Workflow is nil for a function that is none.
+	Workflow *Workflow `json:"workflow,omitempty"`
+}
+
+// Workflow is several calls whose progress is saved. One with Code decides about its
+// steps while it runs, and the others say them in advance.
+type Workflow struct {
+	Code  bool           `json:"code,omitempty"`
+	Steps []WorkflowStep `json:"steps,omitempty"`
+}
+
+// WorkflowStep is one call or wait that a workflow has in advance.
+type WorkflowStep struct {
+	Name    string   `json:"name"`
+	After   []string `json:"after,omitempty"`
+	If      string   `json:"if,omitempty"`
+	Call    string   `json:"call,omitempty"`
+	WaitFor *struct {
+		Event   string `json:"event"`
+		Timeout string `json:"timeout,omitempty"`
+	} `json:"wait_for,omitempty"`
+	OnError string `json:"on_error,omitempty"`
 }
 
 // Known reports whether the platform told what a call goes through.

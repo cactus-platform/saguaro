@@ -19,7 +19,7 @@ func TestProjectCommands(t *testing.T) {
 		body, _ := io.ReadAll(r.Body)
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/environments/dev"):
-			reply(map[string]any{"name": "dev", "kind": "env", "functions": []map[string]any{{"name": "hello", "routes": []string{"GET /hello"}}}})
+			reply(map[string]any{"name": "dev", "kind": "env", "addresses": []string{"https://api.example", "/a/shop/dev"}, "functions": []map[string]any{{"name": "hello", "routes": []string{"GET /hello"}}}})
 		case r.Method == "GET" && r.URL.Path == "/api/v1/env/p-1/dev":
 			w.WriteHeader(403)
 		case strings.HasSuffix(r.URL.Path, "/environments"):
@@ -50,6 +50,7 @@ func TestProjectCommands(t *testing.T) {
 		{"project delete nothing --yes", "", 1, "", ""},
 		{"environment list --project p-1", "", 0, "prod  environment  1", ""},
 		{"environment show dev --project p-1", "", 0, "  hello  GET /hello\n\nVariables\n  not allowed\n", ""},
+		{"environment show dev --project p-1", "", 0, "Addresses\n  https://api.example\n  http://", ""},
 		{"environment show dev --project p-1 --json", "", 0, `"variables": null`, ""},
 		{"environment retire dev --project p-1", "dev\n", 0, "dev retired", "DELETE /api/v1/env/p-1/dev"},
 		{"environment retire dev --project p-1", "prod\n", 1, "", ""},

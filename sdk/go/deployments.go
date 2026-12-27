@@ -24,6 +24,8 @@ type Deployment struct {
 	Status      string     `json:"status"`         // building, ready, failed or interrupted
 	Reason      string     `json:"reason,omitempty"`
 	Release     string     `json:"release,omitempty"` // the same one is the same code
+	Changed     []string   `json:"changed,omitempty"` // functions that differ from what was served before
+	Unchanged   []string   `json:"unchanged,omitempty"`
 	By          string     `json:"by,omitempty"`
 	StartedAt   time.Time  `json:"started_at"`
 	FinishedAt  *time.Time `json:"finished_at,omitempty"`

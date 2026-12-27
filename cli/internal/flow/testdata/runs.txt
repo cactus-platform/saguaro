@@ -1,0 +1,20 @@
+  ENTRYPOINT     queue mail
+                 schedule 0 3 * * *, UTC
+     |
+  ACCESS         visibility: private                             else 404
+     |
+  CACHE          off
+     |
+  INSTANCE       warm 0, timeout of the platform            else 502, 504
+                 network isolated
++----|-- in the instance --------------------------------------------------+
+| AUTH           none                                                      |
+|    |                                                                     |
+| MIDDLEWARES    none                                                      |
+|    |                                                                     |
+| HANDLER        send()                                          else 500  |
++----|---------------------------------------------------------------------+
+  RESPONSE       JSON, 200 by default
+     |
+  RUNS           tried again 5 times after an error
+                 on error: queue alerts

@@ -205,12 +205,12 @@ func TestDeploy(t *testing.T) {
 	d.has("environment  dev")
 	d.keys("enter")
 	d.has("in dev when", "--env") // a long directory may wrap the command anywhere
-	d.keys("enter") // No is the first choice
+	d.keys("enter")               // No is the first choice
 	if f.changes() != "" {
 		t.Error(f.changes())
 	}
 	d.keys("enter", "left", "enter")
-	if !strings.HasPrefix(f.changes(), "POST /repositories/ ") {
+	if !strings.Contains(f.changes(), "POST /repositories/ ") {
 		t.Error(f.changes())
 	}
 }

@@ -37,7 +37,8 @@ cactus calls --outcome error --since 1h      # then: cactus trace <invocation>
 
 `cactus deploy` leaves out `.env` files, since they usually hold secrets: use `cactus env set`. A `.cactusignore`
 file, written like `.gitignore`, names what else to leave out, and its line `!.env` sends that file anyway.
-`cactus deploy --dry-run` lists what would be sent.
+`cactus deploy --dry-run` lists what would be sent. Only files that changed are uploaded, and only functions that use them are
+built again; `--rebuild` builds all of them.
 
 `cactus --help` lists every command, and `cactus completion --help` tells how to complete them with Tab.
 
@@ -48,6 +49,7 @@ cactus project use shop --env staging        # the project to work on, from any 
 cactus overview                              # the platform on one page
 cactus overview shop                         # one project: build, environments, traffic, settings
 cactus environment list                      # also: show, retire
+cactus domain add api.example.com            # also: list, verify, remove
 cactus status --fetch                        # the build, and the Git state of this directory
 cactus env import .env --env staging         # and: cactus env diff staging prod
 ```
@@ -61,6 +63,7 @@ uses the last one. The selected environment only goes with the selected project,
 
 ```sh
 cactus deployments                           # who deployed what, and how it went; then: deployments show 48
+cactus runs --state failed                   # what schedules, queues and workflows run; then: runs show, send, restart, cancel, start
 cactus rollback 41 --env staging             # an earlier deployment again, without building
 cactus deploy --env dev                      # to an environment that cactus.yaml declares
 cactus promote dev                           # dev to the next of its "stages", without building
