@@ -1,0 +1,6 @@
+# GitBook publishes docs at https://docs.cactus.bluepelicansoft.com/saguaro
+root: ./docs/
+
+structure:
+  readme: README.md
+  summary: SUMMARY.md
