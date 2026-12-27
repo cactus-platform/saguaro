@@ -11,6 +11,8 @@ The ways to work with [Cactus](https://github.com/cactus-platform/cactus), the p
 | **TUI**, a terminal interface | `cactus ui`, in [`cli`](cli) | ready |
 | **Web**, the web platform | `web` | planned |
 
+The [documentation](https://docs.cactus.bluepelicansoft.com/saguaro) has guides for all of them, from [`docs`](docs/SUMMARY.md).
+
 To declare functions, see [cactuskit](https://github.com/qerdinger/cactuskit) instead.
 
 ## CLI
