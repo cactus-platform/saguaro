@@ -44,6 +44,7 @@ const (
 	Handler     = "HANDLER"
 	Response    = "RESPONSE"
 	Session     = "SESSION"
+	Runs        = "RUNS"
 )
 
 const docs = "https://github.com/cactus-platform/cactus/blob/main/docs/"
@@ -61,7 +62,7 @@ func Of(f cactus.FunctionDetail, calls []string) []Step {
 		About: "The ways to call the function. Every function can also be called by its name."}
 	for _, e := range f.Entries {
 		if e.Kind != "http" && e.Kind != "websocket" {
-			entry.Lines = append(entry.Lines, e.Kind)
+			entry.Lines = append(entry.Lines, start(e))
 		}
 	}
 	if len(entry.Lines) == 0 {
@@ -151,7 +152,44 @@ func Of(f cactus.FunctionDetail, calls []string) []Step {
 	if f.Return != "" {
 		response.Lines = []string{f.Return + ", 200 by default"}
 	}
-	return []Step{entry, access, cache, instance, auth, middlewares, handler, response}
+	steps := []Step{entry, access, cache, instance, auth, middlewares, handler, response}
+	if f.Retries != nil {
+		steps = append(steps, Step{Name: Runs, Lines: ends(f), Doc: docs + "runs.md",
+			About: "What happens when a schedule or a queue started the function, and nobody waits for the answer. A 429 or 503 only makes it wait."})
+	}
+	return steps
+}
+
+// start tells what a trigger that is no request does.
+func start(e cactus.Entry) string {
+	switch e.Kind {
+	case "cron":
+		return "schedule " + e.Params["schedule"] + ", " + cmp.Or(e.Params["timezone"], "UTC")
+	case "queue":
+		return "queue " + e.Params["name"]
+	}
+	return e.Kind
+}
+
+// ends draws where the result of a Run goes.
+func ends(f cactus.FunctionDetail) []string {
+	lines := []string{"no retries"}
+	if n := *f.Retries; n > 0 {
+		lines = []string{fmt.Sprintf("tried again %d times after an error", n)}
+	}
+	for _, d := range []struct {
+		name string
+		to   []cactus.Entry
+	}{{"on success", f.OnSuccess}, {"on error", f.OnError}} {
+		var names []string
+		for _, e := range d.to {
+			names = append(names, e.Kind+" "+e.Params["name"])
+		}
+		if len(names) > 0 {
+			lines = append(lines, d.name+": "+strings.Join(names, ", "))
+		}
+	}
+	return lines
 }
 
 // chain draws the middlewares in their order, with groups next to each other.

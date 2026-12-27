@@ -365,10 +365,10 @@ func TestFunctionNames(t *testing.T) {
 	}))
 	defer srv.Close()
 	for args, want := range map[string]string{
-		"invoke prod Admin::set":           "POST /call/"+shopID+"/prod/Admin.set",
-		"invoke prod Admin::set --by-name": "POST /call/"+shopID+"/prod/Admin.set",
-		"invoke prod Admin.set --by-name":  "POST /call/"+shopID+"/prod/Admin.set",
-		"invoke prod files/a::b":           "GET /run/"+shopID+"/prod/files/a::b",
+		"invoke prod Admin::set":           "POST /call/" + shopID + "/prod/Admin.set",
+		"invoke prod Admin::set --by-name": "POST /call/" + shopID + "/prod/Admin.set",
+		"invoke prod Admin.set --by-name":  "POST /call/" + shopID + "/prod/Admin.set",
+		"invoke prod files/a::b":           "GET /run/" + shopID + "/prod/files/a::b",
 	} {
 		var out, errs bytes.Buffer
 		a := testApp(t, &out, &errs, strings.NewReader(""), nil)

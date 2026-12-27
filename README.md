@@ -62,6 +62,7 @@ uses the last one. The selected environment only goes with the selected project,
 
 ```sh
 cactus deployments                           # who deployed what, and how it went; then: deployments show 48
+cactus runs --state failed                   # what schedules and queues started; then: runs show, restart, cancel, start
 cactus rollback 41 --env staging             # an earlier deployment again, without building
 cactus deploy --env dev                      # to an environment that cactus.yaml declares
 cactus promote dev                           # dev to the next of its "stages", without building

@@ -49,6 +49,7 @@ type State string
 
 var colors = map[State]string{
 	"ready": "32", "active": "32", "allowed": "32",
+	"succeeded": "32", "running": "33", "waiting": "33", "canceled": "31",
 	"ok": "32", "down": "31", "interrupted": "31",
 	"failed": "31", "refused": "31", "disabled": "31", "revoked": "31",
 	"building": "33", "pending": "33", "deploying": "33",

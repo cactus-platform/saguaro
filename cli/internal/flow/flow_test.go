@@ -22,6 +22,8 @@ func TestDraw(t *testing.T) {
 			Resources: cactus.Resources{Memory: "256Mi", Timeout: "10s", MaxConcurrency: 5}, Auth: "check_token", Cache: "5m", Vary: []string{"Accept"},
 			Middlewares: []string{"log_request", "load_user", "load_cart"}, MiddlewareGroups: [][]string{{"load_user", "load_cart"}},
 			Args: []cactus.Param{{Name: "id", Type: "string", Required: true}, {Name: "expand", Type: "bool"}}},
+		"runs": {Name: "send", Entries: []cactus.Entry{{Kind: "queue", Params: map[string]string{"name": "mail"}}, {Kind: "cron", Params: map[string]string{"schedule": "0 3 * * *"}}},
+			Visibility: []string{"private"}, Middlewares: []string{}, Retries: new(5), OnError: []cactus.Entry{{Kind: "queue", Params: map[string]string{"name": "alerts"}}}},
 		"websocket": {Name: "chat", Entries: []cactus.Entry{{Kind: "websocket"}}, Routes: []string{"WEBSOCKET /chat"}, Auth: "who", Middlewares: []string{}},
 		"stateful":  {Name: "game", Entries: []cactus.Entry{{Kind: "websocket"}}, Routes: []string{"WEBSOCKET /game"}, Stateful: true, Middlewares: []string{}},
 	} {
