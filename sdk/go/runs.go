@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-// Run is one piece of work that a schedule, a queue or a person started.
+// Run is one piece of work that a schedule, a queue, a webhook or a person started.
 type Run struct {
 	ID          string          `json:"id"`
 	Project     string          `json:"project"`
 	Environment string          `json:"environment"`
-	Kind        string          `json:"kind"` // cron, queue, function or step
+	Kind        string          `json:"kind"` // cron, queue, webhook, function or step
 	Function    string          `json:"function,omitempty"`
 	Queue       string          `json:"queue,omitempty"`
 	ScheduledAt *time.Time      `json:"scheduled_at,omitempty"`

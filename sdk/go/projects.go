@@ -335,6 +335,8 @@ type Environment struct {
 	Deployment *Deployment `json:"deployment,omitempty"`
 	Stage      int         `json:"stage,omitempty"`      // its position among the stages, from 1
 	Restricted bool        `json:"restricted,omitempty"` // it serves real users
+	// Addresses are where its functions answer, the nicest first. One without a host is a path of the platform.
+	Addresses []string `json:"addresses,omitempty"`
 }
 
 // Function is one function of an environment.
