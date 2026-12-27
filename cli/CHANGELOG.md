@@ -1,3 +1,15 @@
+## [1.4.0](https://github.com/cactus-platform/saguaro/compare/cli%2Fv1.3.0...cli%2Fv1.4.0) (2026-12-27)
+
+### Features
+
+* **cli:** cactus domain, and the addresses of an environment ([9898911](https://github.com/cactus-platform/saguaro/commit/9898911a5ecdec99f95308226a15c27dd5b4d131))
+* **cli:** cactus runs, and schedules, queues and retries in function show ([682107c](https://github.com/cactus-platform/saguaro/commit/682107c7d8d5d458f60663dba9466ce9d4db18fb))
+* **cli:** sends only changed files, tells which functions changed, and accepts Class::method ([43ff964](https://github.com/cactus-platform/saguaro/commit/43ff964a215333e415b2e30b08bc6c3ac3ce0145))
+* **cli:** steps of a workflow in runs show and function show, and runs send ([8de3596](https://github.com/cactus-platform/saguaro/commit/8de35966d816d878293797fd507e7ca784587f0d))
+* **sdk:** lists, starts, cancels and restarts runs ([2653fca](https://github.com/cactus-platform/saguaro/commit/2653fca5a390df1d4a22c2b35fa7da600a925d80))
+* **sdk:** manages the domains of a project, and tells where an environment answers ([5da946c](https://github.com/cactus-platform/saguaro/commit/5da946c726b32ae1475545cdd29cb53a61591d92))
+* **sdk:** uploads only the files that changed, and rebuilds on request ([af3b72e](https://github.com/cactus-platform/saguaro/commit/af3b72ec49379be3cf25a36de59c9fb5c9f25c3a))
+
 ## [1.3.0](https://github.com/cactus-platform/saguaro/compare/cli%2Fv1.2.0...cli%2Fv1.3.0) (2026-12-27)
 
 ### Features
