@@ -1,3 +1,13 @@
+## [1.1.0](https://github.com/cactus-platform/saguaro/compare/sdk%2Fgo%2Fv1.0.1...sdk%2Fgo%2Fv1.1.0) (2026-12-27)
+
+### Features
+
+* **sdk:** calls a function by its name ([88f368c](https://github.com/cactus-platform/saguaro/commit/88f368ceaf1bbf70a6b8407c4b5f875ff2a9e972))
+* **sdk:** deploys to an environment, and reads deployments, the stack, functions and the map ([cde5388](https://github.com/cactus-platform/saguaro/commit/cde5388c88250c25edcb138d4ce2f700f7eff014))
+* **sdk:** lists functions with their settings on request ([d6a3e0a](https://github.com/cactus-platform/saguaro/commit/d6a3e0ace50d3cc5212e78789d9475f742490bea))
+* **sdk:** reads one environment, and the Git binding of a project ([72ae801](https://github.com/cactus-platform/saguaro/commit/72ae801f085f5a6a2690b51eede90f8ae17525fd))
+* **sdk:** tells the progress of an upload ([bd9dc27](https://github.com/cactus-platform/saguaro/commit/bd9dc272d018a3657356009cb5d952400199764e))
+
 ## [1.0.1](https://github.com/cactus-platform/saguaro/compare/sdk%2Fgo%2Fv1.0.0...sdk%2Fgo%2Fv1.0.1) (2026-12-26)
 
 ### Bug Fixes
