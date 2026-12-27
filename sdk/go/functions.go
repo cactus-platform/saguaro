@@ -61,6 +61,10 @@ type FunctionDetail struct {
 	MiddlewareGroups [][]string `json:"middleware_groups,omitempty"`
 	Cache            string     `json:"cache,omitempty"`
 	Vary             []string   `json:"vary,omitempty"`
+	// Retries is nil for a function that only starts with a request.
+	Retries   *int    `json:"retries,omitempty"`
+	OnSuccess []Entry `json:"on_success,omitempty"` // where the result of a Run goes
+	OnError   []Entry `json:"on_error,omitempty"`
 }
 
 // Known reports whether the platform told what a call goes through.
