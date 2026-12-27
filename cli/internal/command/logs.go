@@ -34,6 +34,7 @@ func (a *App) logsCmd() *cobra.Command {
 		if p.Project, err = a.target(ctx, cl, p.Project, fs.Lookup("env")); err != nil {
 			return err
 		}
+		p.Function = functionName(p.Function)
 		show := func(l cactus.LogLine) {
 			a.progress.Stop()
 			if a.json {

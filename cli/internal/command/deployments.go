@@ -119,6 +119,8 @@ func printDeployment(out output.Printer, d cactus.DeploymentDetail) error {
 	add("By", d.By)
 	add("Started", ops.When(&d.StartedAt))
 	add("Took", ops.Lasted(d.Deployment))
+	add("Changed", strings.Join(d.Changed, ", "))
+	add("Unchanged", strings.Join(d.Unchanged, ", "))
 	add("Reason", d.Reason)
 	if err := out.List(rows); err != nil {
 		return err
@@ -147,6 +149,16 @@ func (a *App) outcome(d cactus.DeploymentDetail) error {
 	if d.Status == "ready" {
 		if d.Environment != "" {
 			fmt.Fprintf(a.Err, "deployment #%d is live in %s\n", d.Number, d.Environment)
+		}
+		if len(d.Changed)+len(d.Unchanged) > 0 { // an older platform does not tell
+			changed := "no function changed"
+			if len(d.Changed) > 0 {
+				changed = "changed: " + output.Clean(strings.Join(d.Changed, ", "))
+			}
+			fmt.Fprintf(a.Err, "%s (%d as before)\n", changed, len(d.Unchanged))
+		}
+		for _, s := range d.Diagnostics { // warnings, since it is live
+			fmt.Fprintln(a.Err, output.Clean(s))
 		}
 		return nil
 	}

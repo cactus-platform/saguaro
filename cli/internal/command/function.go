@@ -53,7 +53,7 @@ func (a *App) functionCmd() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		f, err := cl.Function(ctx, id, env, pos[0])
+		f, err := cl.Function(ctx, id, env, functionName(pos[0]))
 		if err != nil {
 			return err
 		}

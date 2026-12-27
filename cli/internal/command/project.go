@@ -1,7 +1,6 @@
 package command
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -24,19 +23,23 @@ func projectFlag(c *cobra.Command, p *string) {
 
 func (a *App) deployCmd() *cobra.Command {
 	var name, id, env string
-	var follow, dry bool
+	var follow, dry, rebuild bool
 	c := &cobra.Command{
 		Use: "deploy [dir]", Short: "Upload a directory and follow its build", Args: args(0, 1),
 		Long: `Upload a directory and follow its build.
 
 Files such as .env are left out, since they usually hold secrets: set them with
 "cactus env set" instead. Name other files to leave out in .cactusignore, which is
-written like .gitignore; the line !.env sends that file anyway.`,
+written like .gitignore; the line !.env sends that file anyway.
+
+Only files that changed are sent, and only functions that use them are built. With
+--rebuild all are, to get a newer base image or newer versions of dependencies.`,
 		Example: "  cactus deploy\n  cactus deploy --env dev\n  cactus deploy ./shop --name shop\n  cactus deploy --dry-run",
 	}
 	c.Flags().StringVar(&name, "name", "", "name of a new project (default: the directory name)")
 	c.Flags().StringVar(&env, "env", "", "an environment that cactus.yaml declares (default: the main one)")
 	c.Flags().BoolVar(&follow, "wait", true, "wait for the build to finish")
+	c.Flags().BoolVar(&rebuild, "rebuild", false, "build every function again, also those that did not change")
 	c.Flags().BoolVar(&dry, "dry-run", false, "only list the files that would be sent, and those left out")
 	c.Flags().StringVar(&id, "project", "", "id or name of the project (default: the one of the directory, else a new one)")
 	upload := a.call(func(ctx context.Context, cl *cactus.Client, pos []string) error {
@@ -76,13 +79,13 @@ written like .gitignore; the line !.env sends that file anyway.`,
 		a.tellSecrets(left)
 		git := gitstate.Read(ctx, abs)
 		a.warnUnsaved(git)
-		fmt.Fprintf(a.Out, "uploading %s (%d bytes)\n", dir, len(archive))
+		fmt.Fprintf(a.Out, "uploading %s (%d bytes at most)\n", dir, len(archive))
 		a.progress.Start("uploading")
-		source := cactus.Source{Name: name, Project: id, Environment: env, Progress: a.progress.Bytes}
+		source := cactus.Source{Name: name, Project: id, Environment: env, Rebuild: rebuild, Progress: a.progress.Bytes}
 		if git != nil {
 			source.Commit, source.Ref, source.Dirty = git.Commit, git.Branch, git.Changed+git.Untracked > 0
 		}
-		up, err := cl.Deploy(ctx, source, bytes.NewReader(archive))
+		up, err := cl.DeployChanged(ctx, source, archive)
 		if err != nil {
 			return err
 		}
@@ -90,7 +93,7 @@ written like .gitignore; the line !.env sends that file anyway.`,
 		if err := ops.WriteProject(abs, p.ID); err != nil {
 			fmt.Fprintf(a.Err, "warning: could not remember the project id: %v\n", err)
 		}
-		fmt.Fprintf(a.Out, "project %s\n", p.ID)
+		fmt.Fprintf(a.Out, "sent %d of %d files\nproject %s\n", up.Sent, up.Files, p.ID)
 		if !follow {
 			return nil
 		}

@@ -356,3 +356,24 @@ func TestDebugShowsTheXray(t *testing.T) {
 		t.Errorf("%d %s", code, out)
 	}
 }
+
+func TestFunctionNames(t *testing.T) {
+	var asked string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.Method + " " + r.URL.Path
+		fmt.Fprint(w, `{}`)
+	}))
+	defer srv.Close()
+	for args, want := range map[string]string{
+		"invoke prod Admin::set":           "POST /call/"+shopID+"/prod/Admin.set",
+		"invoke prod Admin::set --by-name": "POST /call/"+shopID+"/prod/Admin.set",
+		"invoke prod Admin.set --by-name":  "POST /call/"+shopID+"/prod/Admin.set",
+		"invoke prod files/a::b":           "GET /run/"+shopID+"/prod/files/a::b",
+	} {
+		var out, errs bytes.Buffer
+		a := testApp(t, &out, &errs, strings.NewReader(""), nil)
+		if code := a.Run(context.Background(), append([]string{"--api", srv.URL}, append(strings.Fields(args), "--project", shopID)...)); code != 0 || !strings.HasSuffix(asked, want) {
+			t.Errorf("%s: %d %q %s", args, code, asked, errs.String())
+		}
+	}
+}

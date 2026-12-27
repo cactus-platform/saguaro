@@ -210,7 +210,7 @@ func TestDeploy(t *testing.T) {
 		t.Error(f.changes())
 	}
 	d.keys("enter", "left", "enter")
-	if !strings.HasPrefix(f.changes(), "POST /repositories/ ") {
+	if !strings.Contains(f.changes(), "POST /repositories/ ") {
 		t.Error(f.changes())
 	}
 }

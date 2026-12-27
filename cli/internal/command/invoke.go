@@ -21,7 +21,7 @@ func (a *App) invokeCmd() *cobra.Command {
 		Long: `Call a function. The reply goes to stdout, and what is said about it to stderr.
 
 The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.`,
-		Example: "  cactus invoke prod 'hello?name=ada'\n  cactus invoke prod orders --data '{\"item\": 1}'\n  cactus invoke dev orders --data @order.json --debug",
+		Example: "  cactus invoke prod 'hello?name=ada'\n  cactus invoke prod orders --data '{\"item\": 1}'\n  cactus invoke dev orders --data @order.json --debug\n  cactus invoke dev AdminController::set_admin",
 	}
 	projectFlag(c, &id)
 	c.Flags().StringVar(&method, "method", "", "HTTP method (default: POST with --data, otherwise GET)")
@@ -40,6 +40,12 @@ The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.
 		payload, err := a.payload(data)
 		if err != nil {
 			return err
+		}
+		if strings.Contains(path, "::") && !strings.Contains(path, "/") && method == "" {
+			byName = true // no route looks like that
+		}
+		if byName {
+			path = functionName(path)
 		}
 		if byName && (path == "" || method != "") {
 			return usageErr("--by-name needs the name of a function, and goes without --method")
@@ -85,6 +91,10 @@ The alias is an environment such as prod, a tag, or preview/<owner>/<name>/<pr>.
 	})
 	return c
 }
+
+// functionName also takes the name of a method as it is written in some languages:
+// AdminController::set_admin is the function AdminController.set_admin.
+func functionName(s string) string { return strings.ReplaceAll(s, "::", ".") }
 
 func (a *App) payload(v string) ([]byte, error) {
 	switch {
