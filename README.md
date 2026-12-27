@@ -37,7 +37,8 @@ cactus calls --outcome error --since 1h      # then: cactus trace <invocation>
 
 `cactus deploy` leaves out `.env` files, since they usually hold secrets: use `cactus env set`. A `.cactusignore`
 file, written like `.gitignore`, names what else to leave out, and its line `!.env` sends that file anyway.
-`cactus deploy --dry-run` lists what would be sent.
+`cactus deploy --dry-run` lists what would be sent. Only files that changed are uploaded, and only functions that use them are
+built again; `--rebuild` builds all of them.
 
 `cactus --help` lists every command, and `cactus completion --help` tells how to complete them with Tab.
 

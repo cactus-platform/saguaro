@@ -1,8 +1,12 @@
 package cactus
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"mime/multipart"
@@ -38,6 +42,9 @@ type Source struct {
 	Environment string
 	Commit, Ref string // of the directory, to show in the history
 	Dirty       bool   // it has changes that are not in Commit
+	// Rebuild builds every image again, also of functions that did not change.
+	// Platforms from before signatures ignore it.
+	Rebuild bool
 	// Progress is called with the bytes sent and their total. After a redirect it
 	// starts again from 0.
 	Progress func(sent, total int64)
@@ -48,18 +55,127 @@ type Uploaded struct {
 	Project Project
 	// Deployment is the id to follow, empty when the platform does not tell.
 	Deployment string
+	// Files is how many files the archive has, and Sent how many of them were sent.
+	// Only DeployChanged fills them in.
+	Files, Sent int
+}
+
+// DeployChanged is Deploy, but sends only the files that the platform does not have
+// from earlier uploads. For a new project, and on an older platform, that is all.
+func (c *Client) DeployChanged(ctx context.Context, s Source, archive []byte) (Uploaded, error) {
+	files, err := readZip(archive)
+	if err != nil {
+		return Uploaded{}, err
+	}
+	all := func() (Uploaded, error) {
+		up, err := c.Deploy(ctx, s, bytes.NewReader(archive))
+		up.Files, up.Sent = len(files), len(files)
+		return up, err
+	}
+	if s.Project == "" || len(files) == 0 {
+		return all()
+	}
+	manifest := map[string]string{}
+	for _, f := range files {
+		manifest[f.name] = f.hash
+	}
+	answer, err := ask[struct {
+		Missing []string `json:"missing"`
+	}](ctx, c, http.MethodPost, projectPath(s.Project)+"/missing-files", map[string]any{"environment": s.Environment, "files": manifest})
+	var api *APIError
+	if errors.As(err, &api) && api.NoRoute() || err == nil && len(answer.Missing) == len(files) {
+		return all()
+	}
+	if err != nil {
+		return Uploaded{}, err
+	}
+	missing := map[string]bool{}
+	for _, name := range answer.Missing {
+		missing[name] = true
+	}
+	part, err := writeZip(files, missing)
+	if err != nil {
+		return Uploaded{}, err
+	}
+	list, err := json.Marshal(manifest)
+	if err != nil {
+		return Uploaded{}, err
+	}
+	up, err := c.deploy(ctx, s, bytes.NewReader(part), string(list))
+	if errors.As(err, &api) && api.Code == "files_missing" {
+		return all() // they were dropped in the meantime
+	}
+	up.Files, up.Sent = len(files), len(missing)
+	return up, err
+}
+
+type zipped struct {
+	name, hash string
+	data       []byte
+}
+
+func readZip(archive []byte) ([]zipped, error) {
+	zr, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil {
+		return nil, err
+	}
+	var out []zipped
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		r, err := f.Open()
+		if err != nil {
+			return nil, err
+		}
+		data, err := io.ReadAll(r)
+		r.Close()
+		if err != nil {
+			return nil, err
+		}
+		sum := sha256.Sum256(data)
+		out = append(out, zipped{f.Name, hex.EncodeToString(sum[:]), data})
+	}
+	return out, nil
+}
+
+func writeZip(files []zipped, only map[string]bool) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, f := range files {
+		if !only[f.name] {
+			continue
+		}
+		w, err := zw.Create(f.name)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := w.Write(f.data); err != nil {
+			return nil, err
+		}
+	}
+	err := zw.Close()
+	return buf.Bytes(), err
 }
 
 // Deploy sends a zip archive.
 func (c *Client) Deploy(ctx context.Context, s Source, archive io.Reader) (Uploaded, error) {
+	return c.deploy(ctx, s, archive, "")
+}
+
+// deploy sends an archive. With a manifest, that only has a part of the files.
+func (c *Client) deploy(ctx context.Context, s Source, archive io.Reader, manifest string) (Uploaded, error) {
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
-	fields := [][2]string{{"repository.name", s.Name}, {"deployment.environment", s.Environment}, {"deployment.commit", s.Commit}, {"deployment.ref", s.Ref}}
+	fields := [][2]string{{"repository.name", s.Name}, {"deployment.environment", s.Environment}, {"deployment.commit", s.Commit}, {"deployment.ref", s.Ref}, {"repository.manifest", manifest}}
 	if s.Project != "" {
 		fields[0] = [2]string{"repository.id", s.Project}
 	}
 	if s.Dirty {
 		fields = append(fields, [2]string{"deployment.dirty", "true"})
+	}
+	if s.Rebuild {
+		fields = append(fields, [2]string{"deployment.rebuild", "true"})
 	}
 	for _, f := range fields {
 		if f[1] != "" {
