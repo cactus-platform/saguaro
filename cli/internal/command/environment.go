@@ -92,7 +92,18 @@ func (a *App) environmentCmd() *cobra.Command {
 						fmt.Fprintf(out.W, " by %s", output.Clean(d.By))
 					}
 				}
-				fmt.Fprint(out.W, "\n\nFunctions\n")
+				if len(e.Addresses) > 0 {
+					fmt.Fprint(out.W, "\n\nAddresses\n")
+					for _, at := range e.Addresses {
+						if strings.HasPrefix(at, "/") {
+							at = strings.TrimSuffix(cl.BaseURL, "/") + at
+						}
+						fmt.Fprintln(out.W, "  "+output.Clean(at))
+					}
+					fmt.Fprint(out.W, "\nFunctions\n")
+				} else {
+					fmt.Fprint(out.W, "\n\nFunctions\n")
+				}
 				var rows [][]any
 				for _, f := range e.Functions {
 					rows = append(rows, []any{"  " + f.Name, strings.Join(f.Routes, ", ")})

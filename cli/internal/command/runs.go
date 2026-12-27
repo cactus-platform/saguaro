@@ -172,6 +172,8 @@ func startedBy(r cactus.Run) string {
 		return "schedule"
 	case "queue":
 		return "queue " + output.Clean(r.Queue)
+	case "webhook":
+		return "webhook"
 	case "step":
 		return "workflow, step " + output.Clean(r.Step)
 	}

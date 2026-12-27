@@ -165,7 +165,7 @@ func Of(f cactus.FunctionDetail, calls []string) []Step {
 	steps := []Step{entry, access, cache, instance, auth, middlewares, handler, response}
 	if f.Retries != nil {
 		steps = append(steps, Step{Name: Runs, Lines: ends(f), Doc: docs + "runs.md",
-			About: "What happens when a schedule or a queue started the function, and nobody waits for the answer. A 429 or 503 only makes it wait."})
+			About: "What happens when a schedule, a queue or a webhook started the function, and nobody waits for the answer. A 429 or 503 only makes it wait."})
 	}
 	return steps
 }
@@ -177,6 +177,8 @@ func start(e cactus.Entry) string {
 		return "schedule " + e.Params["schedule"] + ", " + cmp.Or(e.Params["timezone"], "UTC")
 	case "queue":
 		return "queue " + e.Params["name"]
+	case "webhook":
+		return "webhook of " + e.Params["provider"] + ", signed with " + e.Params["secret"]
 	}
 	return e.Kind
 }

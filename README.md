@@ -49,6 +49,7 @@ cactus project use shop --env staging        # the project to work on, from any 
 cactus overview                              # the platform on one page
 cactus overview shop                         # one project: build, environments, traffic, settings
 cactus environment list                      # also: show, retire
+cactus domain add api.example.com            # also: list, verify, remove
 cactus status --fetch                        # the build, and the Git state of this directory
 cactus env import .env --env staging         # and: cactus env diff staging prod
 ```
